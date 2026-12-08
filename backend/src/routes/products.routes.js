@@ -1,9 +1,29 @@
 const express = require('express');
-const { pool } = require('../db');
+const { pool, requireSchema } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { imageCols, productCols, withImageUrls, sendImage, isOwnImageLink } = require('../imageUrls');
 
 const router = express.Router();
+router.use(requireSchema); // inspired_by column must exist before any product query
+
+// "Inspired by" = the original perfume's name, e.g. "Dior Sauvage". Empty → NULL.
+function cleanInspiredBy(v) {
+  const s = typeof v === 'string' ? v.trim().slice(0, 120) : '';
+  return s || null;
+}
+
+// Discovery tags. Anything outside these lists is dropped, so filters stay clean.
+const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Fresh', 'Gourmand', 'Citrus', 'Aquatic', 'Fruity', 'Spicy', 'Musky', 'Leather', 'Oud'];
+const OCCASIONS = ['Everyday', 'Office', 'Evening', 'Special Occasion'];
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const cleanFamily = v => (FAMILIES.includes(v) ? v : null);
+const cleanTags = (v, allowed) => (Array.isArray(v) ? [...new Set(v.filter(x => allowed.includes(x)))] : []);
+const CLEAN = {
+  inspired_by: v => cleanInspiredBy(v),
+  family: cleanFamily,
+  occasions: v => cleanTags(v, OCCASIONS),
+  seasons: v => cleanTags(v, SEASONS),
+};
 
 // GET /api/products — optional query filters: ?gender=Men&brand=rasasi&q=search
 router.get('/', async (req, res) => {
@@ -15,7 +35,7 @@ router.get('/', async (req, res) => {
   if (brand) { params.push(brand); clauses.push(`brand_id = $${params.length}`); }
   if (q) {
     params.push(`%${q.toLowerCase()}%`);
-    clauses.push(`(LOWER(name) LIKE $${params.length} OR LOWER(short_desc) LIKE $${params.length})`);
+    clauses.push(`(LOWER(name) LIKE $${params.length} OR LOWER(short_desc) LIKE $${params.length} OR LOWER(COALESCE(inspired_by, '')) LIKE $${params.length})`);
   }
 
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -163,7 +183,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', requireAuth, requireAdmin, async (req, res) => {
   const {
     id, name, brand_id, gender, notes, short_desc, full_desc,
-    badge, badge_class, price_cents, intensity, in_stock, is_featured, is_inspired,
+    badge, badge_class, price_cents, intensity, in_stock, is_featured, is_inspired, inspired_by, family, occasions, seasons,
   } = req.body;
   const image_url = isOwnImageLink(req.body.image_url) ? null : req.body.image_url;
 
@@ -174,12 +194,13 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
       `INSERT INTO products
-        (id, name, brand_id, gender, notes, short_desc, full_desc, badge, badge_class, price_cents, intensity, in_stock, image_url, is_featured, is_inspired)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+        (id, name, brand_id, gender, notes, short_desc, full_desc, badge, badge_class, price_cents, intensity, in_stock, image_url, is_featured, is_inspired, inspired_by, family, occasions, seasons)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
        RETURNING id`,
       [id, name, brand_id || null, gender, notes || [], short_desc || null, full_desc || null,
         badge || null, badge_class || null, price_cents, intensity || null, in_stock !== false, image_url || null,
-        is_featured === true, is_inspired === true]
+        is_featured === true, is_inspired === true, cleanInspiredBy(inspired_by),
+        cleanFamily(family), cleanTags(occasions, OCCASIONS), cleanTags(seasons, SEASONS)]
     );
     res.status(201).json({ product: { id: result.rows[0].id } });
   } catch (err) {
@@ -192,14 +213,14 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
 // PUT /api/products/:id — admin only (partial update)
 router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
   const fields = ['name', 'brand_id', 'gender', 'notes', 'short_desc', 'full_desc',
-    'badge', 'badge_class', 'price_cents', 'sale_price_cents', 'intensity', 'in_stock', 'image_url', 'is_featured', 'is_inspired'];
+    'badge', 'badge_class', 'price_cents', 'sale_price_cents', 'intensity', 'in_stock', 'image_url', 'is_featured', 'is_inspired', 'inspired_by', 'family', 'occasions', 'seasons'];
   const updates = [];
   const params = [];
 
   for (const field of fields) {
     if (field === 'image_url' && isOwnImageLink(req.body[field])) continue; // photo unchanged
     if (req.body[field] !== undefined) {
-      params.push(req.body[field]);
+      params.push(CLEAN[field] ? CLEAN[field](req.body[field]) : req.body[field]);
       updates.push(`${field} = $${params.length}`);
     }
   }

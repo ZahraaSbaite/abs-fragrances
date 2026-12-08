@@ -201,7 +201,7 @@ function slugify(name) {
 
 function openProductForm(existingId) {
   const overlay = document.getElementById('productFormOverlay');
-  ['fpId', 'fpName', 'fpShortDesc', 'fpFullDesc', 'fpNotes', 'fpBadge', 'fpPhoto', 'fpPrice'].forEach(id => { document.getElementById(id).value = ''; });
+  ['fpId', 'fpName', 'fpShortDesc', 'fpFullDesc', 'fpNotes', 'fpBadge', 'fpPhoto', 'fpPrice', 'fpInspiredBy'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('fpGender').value = 'Men'; document.getElementById('fpIntensity').value = 'Moderate';
   const brandSel = document.getElementById('fpBrand');
   brandSel.innerHTML = '<option value="">Select brand…</option>' +
@@ -209,6 +209,8 @@ function openProductForm(existingId) {
   brandSel.value = ''; document.getElementById('fpStock').value = 'true';
   document.getElementById('fpFeatured').value = 'false';
   document.getElementById('fpInspired').value = 'false';
+  document.getElementById('fpFamily').value = '';
+  document.querySelectorAll('#fpOccasions input, #fpSeasons input').forEach(cb => { cb.checked = false; });
   document.getElementById('fpError').style.display = 'none';
   document.getElementById('photoPreviewImg').style.display = 'none';
   document.getElementById('photoPlaceholder').style.display = 'flex';
@@ -228,6 +230,10 @@ function openProductForm(existingId) {
       document.getElementById('fpStock').value = p.stock === false ? 'false' : 'true';
       document.getElementById('fpFeatured').value = p.isFeatured ? 'true' : 'false';
       document.getElementById('fpInspired').value = p.isInspired ? 'true' : 'false';
+      document.getElementById('fpInspiredBy').value = p.inspiredBy || '';
+      document.getElementById('fpFamily').value = p.family || '';
+      document.querySelectorAll('#fpOccasions input').forEach(cb => { cb.checked = (p.occasions || []).includes(cb.value); });
+      document.querySelectorAll('#fpSeasons input').forEach(cb => { cb.checked = (p.seasons || []).includes(cb.value); });
       document.getElementById('fpPrice').value = p.priceCents != null ? (p.priceCents / 100).toFixed(2) : '';
       if (p.image) {
         document.getElementById('fpPhoto').value = p.image;
@@ -238,8 +244,14 @@ function openProductForm(existingId) {
   } else {
     document.getElementById('productFormTitle').textContent = 'Add New Perfume';
   }
+  syncInspiredByField();
   overlay.classList.add('open');
 }
+function syncInspiredByField() {
+  document.getElementById('fpInspiredByGroup').style.display =
+    document.getElementById('fpInspired').value === 'true' ? '' : 'none';
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'fpInspired') syncInspiredByField(); });
 function closeProductForm() { document.getElementById('productFormOverlay').classList.remove('open'); }
 
 async function saveProductForm() {
@@ -256,6 +268,9 @@ async function saveProductForm() {
   const stock = document.getElementById('fpStock').value === 'true';
   const featured = document.getElementById('fpFeatured').value === 'true';
   const inspired = document.getElementById('fpInspired').value === 'true';
+  const inspiredBy = document.getElementById('fpInspiredBy').value.trim();
+  const family = document.getElementById('fpFamily').value;
+  const checked = sel => [...document.querySelectorAll(sel + ' input:checked')].map(cb => cb.value);
   const photo = document.getElementById('fpPhoto').value.trim();
   const priceStr = document.getElementById('fpPrice').value.trim();
 
@@ -269,7 +284,8 @@ async function saveProductForm() {
     name, brand_id: brand, gender, intensity,
     short_desc: shortDesc, full_desc: fullDesc || shortDesc,
     notes, badge, badge_class: badgeClass,
-    in_stock: stock, image_url: photo || null, is_featured: featured, is_inspired: inspired,
+    in_stock: stock, image_url: photo || null, is_featured: featured, is_inspired: inspired, inspired_by: inspired ? inspiredBy : '',
+    family: family || null, occasions: checked('#fpOccasions'), seasons: checked('#fpSeasons'),
     price_cents: Math.round(parseFloat(priceStr) * 100),
   };
 
@@ -483,7 +499,7 @@ function setProdGender(g) { prodGenderFilter = g; renderProducts(); }
 function renderProdRows(prods) {
   if (!prods.length) return `<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--muted)">No perfumes match this filter.</td></tr>`;
   return prods.map(p => {
-    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
+    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
     const fallback = `<span style="${p.image ? 'display:none;' : ''}width:100%;height:100%;align-items:center;justify-content:center;font-size:1.4rem;display:flex">${getBrandEmoji(p.brand)}</span>`;
     const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>`;
     return `<tr data-name="${(p.name || '').toLowerCase()}" data-brand="${p.brand || ''}" data-gender="${p.gender || ''}">
@@ -688,7 +704,7 @@ function renderSignatureScents() {
 function renderSignatureScentRows(prods) {
   if (!prods.length) return `<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--muted)">No perfumes featured on the homepage yet. Use the dropdown above to add one.</td></tr>`;
   return prods.map(p => {
-    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
+    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
     const fallback = `<span style="${p.image ? 'display:none;' : ''}width:100%;height:100%;align-items:center;justify-content:center;font-size:1.4rem;display:flex">${getBrandEmoji(p.brand)}</span>`;
     return `<tr>
       <td><div style="width:48px;height:56px;overflow:hidden;background:var(--bg)">${thumb}${fallback}</div></td>
@@ -1250,6 +1266,13 @@ const SC_CHANNELS = [
   { id: 'ssgEmail', field: 'email', icon: '✉️', name: 'Email', color: '#C4A270',
     placeholder: 'absfragrances@gmail.com', hint: 'Leave blank to hide the email icon/link site-wide.' },
 ];
+// Store information shown on every perfume page (blank = hidden).
+const STORE_INFO = [
+  { id: 'ssiDelivery', field: 'delivery_info', label: '🚚 Delivery', placeholder: 'e.g. Delivery across Lebanon in 1–3 working days. $5 delivery fee.' },
+  { id: 'ssiPayment', field: 'payment_info', label: '💳 Payment', placeholder: 'Leave blank to show: "Cash on delivery or Wish Money."' },
+  { id: 'ssiReturns', field: 'returns_info', label: '↩︎ Returns & exchanges', placeholder: 'e.g. Unopened perfumes can be exchanged within 7 days of delivery.' },
+  { id: 'ssiAuthenticity', field: 'authenticity_info', label: '✓ Authenticity', placeholder: 'e.g. All UAE brands are imported directly from authorised distributors.' },
+];
 function renderSiteSettings() {
   const s = siteSettingsCache;
   document.getElementById('dashContent').innerHTML = `
@@ -1268,6 +1291,13 @@ function renderSiteSettings() {
           ${ch.hint ? `<span class="sc-hint">${ch.hint}</span>` : ''}
         </div>`;
       }).join('')}
+    </div>
+    <div class="dash-form-section" style="margin-top:2rem">
+      <h3 style="font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:.4rem">Store Information</h3>
+      <p style="font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-bottom:1.4rem">Shown on every perfume page so customers know what to expect. Only write what the shop actually offers — blank sections are hidden.</p>
+      ${STORE_INFO.map(f => `
+        <div class="form-group"><label class="form-label" for="${f.id}">${f.label}</label>
+          <textarea class="form-input" id="${f.id}" rows="2" maxlength="2000" placeholder="${esc(f.placeholder)}">${esc(s[f.field] || '')}</textarea></div>`).join('')}
     </div>
     <div id="ssgError" style="color:var(--danger);font-family:var(--sans);font-size:.78rem;display:none;margin-bottom:1rem"></div>
     <div class="profile-actions">
@@ -1290,6 +1320,7 @@ async function saveSiteSettingsForm() {
     }
     payload[ch.field] = val;
   }
+  for (const f of STORE_INFO) payload[f.field] = document.getElementById(f.id).value.trim();
 
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
@@ -1301,7 +1332,7 @@ async function saveSiteSettingsForm() {
     const data = await res.json();
     if (!res.ok) { errEl.textContent = data.error || 'Failed to save settings'; errEl.style.display = 'block'; return; }
     siteSettingsCache = data.settings;
-    showToast('Social & contact settings updated!', 'success');
+    showToast('Settings updated!', 'success');
     renderSiteSettings();
   } catch (err) {
     errEl.textContent = 'Could not reach the server.'; errEl.style.display = 'block';
@@ -1313,7 +1344,7 @@ async function saveSiteSettingsForm() {
 /* ── VIEW ROUTER ── */
 let currentView = 'overview';
 let viewToken = 0; // bumped on every switchView call; a stale (superseded) call's render is dropped
-const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social & Contact' };
+const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
 async function switchView(view) {
   const myToken = ++viewToken;
   currentView = view;

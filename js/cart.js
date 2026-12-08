@@ -58,7 +58,7 @@ function cartItemVisualHTML(item) {
   const p = (typeof PRODUCTS !== 'undefined' && PRODUCTS[item.id]) || null;
   const image = (p && p.image) || item.image;
   if (!image) return `<span style="font-size:2rem">🧴</span>`;
-  return `<img src="${escapeAttr(image)}" alt="${escapeAttr(item.name)}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span style=&quot;font-size:2rem&quot;>🧴</span>'" />`;
+  return `<img src="${escapeAttr(image)}" alt="${escapeAttr(item.name)}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain" onerror="this.outerHTML='<span style=&quot;font-size:2rem&quot;>🧴</span>'" />`;
 }
 function renderCartDrawer() {
   const body = document.getElementById('cartBody');

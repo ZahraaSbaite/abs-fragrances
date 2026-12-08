@@ -61,4 +61,6 @@ window.applySiteSettingsToDOM = applySiteSettingsToDOM;
     console.error('Failed to load site settings:', err);
   }
   applySiteSettingsToDOM();
+  // Pages that show store information (delivery, returns…) redraw when it arrives.
+  document.dispatchEvent(new CustomEvent('settings:updated'));
 })();

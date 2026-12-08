@@ -151,6 +151,12 @@
         <input class="search-bar" id="navSearch" placeholder="Search perfumes…" autocomplete="off" />
         <div class="search-dropdown" id="searchDropdown"></div>
       </div>
+      <a class="nav-cart nav-wish" href="all-perfumes.html?saved=1" title="Saved perfumes" aria-label="Saved perfumes">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+        <span class="cart-badge" data-wish-count style="display:none">0</span>
+      </a>
       <a class="nav-cart" onclick="toggleCart()" title="Cart">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="9" cy="21" r="1" />
@@ -170,7 +176,7 @@
       <input type="search" id="mobileNavSearchInput" placeholder="Search perfumes…" />
     </form>
     <a href="index.html">Home</a><a href="about.html">About Us</a><a href="all-perfumes.html">All Perfumes</a><a
-      href="categories.html">Categories</a><a href="contact.html">Contact Us</a>
+      href="categories.html">Categories</a><a href="contact.html">Contact Us</a><a href="track-order.html">Track My Order</a>
 </div>
 
   <div class="page-hero">
@@ -258,6 +264,7 @@
           <li><a href="all-perfumes.html">All Perfumes</a></li>
           <li><a href="categories.html">Categories</a></li>
           <li><a href="contact.html">Contact Us</a></li>
+          <li><a href="track-order.html">Track My Order</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -285,6 +292,7 @@
   <script src="js/cart.js"></script>
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/engagement.js"></script>
   <script>
     let currentGender = 'Men';
     let currentBrand = null;
@@ -315,7 +323,7 @@
       return Object.values(getAllProductsCatalog()).filter(p =>
         p.gender === currentGender &&
         (!currentBrand || p.brand === currentBrand) &&
-        (norm(p.name).includes(q) || norm(getBrandName(p.brand)).includes(q)));
+        productMatchesQuery(p, q));
     }
 
     // Live search: filters brands, and lists perfumes (across brands of this category) that match.
@@ -341,6 +349,8 @@
       const q = norm(searchQuery);
       const brands = getBrandsForGender(currentGender).filter(b => !q || norm(b.name).includes(q));
       const grid = document.getElementById('brandGrid');
+      // Catalog still loading (or failed): placeholders / retry instead of 'No brands'.
+      if (!Object.keys(getAllProductsCatalog()).length) { grid.innerHTML = catalogStatusHTML(); return; }
       if (!brands.length) {
         grid.innerHTML = `<div class="cat-empty">${q ? 'No brands match your search.' : 'No brands for this category yet.'}</div>`;
         return;
@@ -403,6 +413,7 @@
       if (bParam) { if (BRANDS[bParam]) showBrandPerfumes(bParam); else pendingBrand = bParam; }
 
       // Pages first show the saved catalog; redraw when the latest one arrives (e.g. a newly added brand).
+      document.addEventListener('catalog:state', () => { if (!currentBrand) applySearch(); });
       document.addEventListener('catalog:updated', () => {
         if (pendingBrand && BRANDS[pendingBrand]) { const b = pendingBrand; pendingBrand = null; showBrandPerfumes(b); }
         else if (currentBrand && BRANDS[currentBrand]) showBrandPerfumes(currentBrand);

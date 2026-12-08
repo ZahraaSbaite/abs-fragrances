@@ -101,6 +101,38 @@ router.post('/', async (req, res) => {
   }
 });
 
+// GET /api/orders/track?id=ORD-…&phone=… — public order lookup for customers.
+// Order ids are guessable, so the phone number used at checkout must match too
+// (digits only, without the 961 country code or leading zeros, so '03 123 456' and
+// '+961 3 123 456' match). Returns only status, dates, items and totals — never the
+// name, address or contact details.
+const phoneKey = v => String(v || '').replace(/\D/g, '').replace(/^00/, '').replace(/^961/, '').replace(/^0+/, '');
+router.get('/track', async (req, res) => {
+  const id = String(req.query.id || '').trim().toUpperCase();
+  const phone = phoneKey(req.query.phone);
+  if (!/^ORD-\d{6,}$/.test(id) || phone.length < 7) {
+    return res.status(400).json({ error: 'Enter your order number (e.g. ORD-1731593200000) and the phone number you ordered with.' });
+  }
+  try {
+    const o = await pool.query(
+      `SELECT id, status, payment_method, subtotal_cents, delivery_cents, total_cents, placed_at, updated_at, customer_phone
+       FROM orders WHERE id = $1`, [id]);
+    const order = o.rows[0];
+    // Same answer for "no such order" and "wrong phone", so ids can't be probed.
+    if (!order || phoneKey(order.customer_phone) !== phone) {
+      return res.status(404).json({ error: "We couldn't find an order with that number and phone. Please check both and try again." });
+    }
+    const items = await pool.query(
+      'SELECT product_name AS name, quantity, price_cents FROM order_items WHERE order_id = $1 ORDER BY id', [id]);
+    delete order.customer_phone;
+    res.set('Cache-Control', 'no-store');
+    res.json({ order: { ...order, items: items.rows } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to look up order' });
+  }
+});
+
 // GET /api/orders — admin only, all orders with their line items included
 router.get('/', requireAuth, requireAdmin, async (req, res) => {
   try {

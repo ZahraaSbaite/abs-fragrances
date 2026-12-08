@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS products (
   in_stock     BOOLEAN NOT NULL DEFAULT true,
   image_url    TEXT,
   is_featured  BOOLEAN NOT NULL DEFAULT false, -- shown in the homepage "Our Signature Scents" section
+  inspired_by  TEXT,                      -- the original it is inspired by, e.g. 'Dior Sauvage' (searchable)
   is_inspired  BOOLEAN NOT NULL DEFAULT false, -- premium-quality "inspired by" fragrance, not an original — shown with a disclosure badge, independent of the Bestseller/New Arrival badge
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -55,6 +56,11 @@ CREATE TABLE IF NOT EXISTS products (
 -- Safe to re-run against a database where `products` already exists without these columns.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_inspired BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS inspired_by TEXT;
+-- Discovery tags (admin-set). family: one of Woody/Floral/Oriental/Fresh/Gourmand/Citrus/Aquatic/Fruity/Spicy/Musky/Leather/Oud
+ALTER TABLE products ADD COLUMN IF NOT EXISTS family TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS occasions TEXT[] NOT NULL DEFAULT '{}'; -- Everyday/Office/Evening/Special Occasion
+ALTER TABLE products ADD COLUMN IF NOT EXISTS seasons TEXT[] NOT NULL DEFAULT '{}';   -- Spring/Summer/Autumn/Winter
 
 CREATE INDEX IF NOT EXISTS idx_products_brand  ON products(brand_id);
 CREATE INDEX IF NOT EXISTS idx_products_gender ON products(gender);
@@ -173,6 +179,11 @@ CREATE TABLE IF NOT EXISTS site_settings (
 );
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS wish_money_number TEXT;
+-- Store information shown on product pages (blank = hidden)
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS delivery_info TEXT;
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS returns_info TEXT;
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS payment_info TEXT;
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS authenticity_info TEXT;
 INSERT INTO site_settings (id, whatsapp_number, instagram_url, tiktok_url)
   VALUES ('main', '96178901234', 'https://www.instagram.com/absfragrances?igsh=YmV2ZWRiNzRpZm5k', 'https://www.tiktok.com/@abs.fragrances?_r=1&_t=ZS-948wvGeNusK')
   ON CONFLICT (id) DO NOTHING;

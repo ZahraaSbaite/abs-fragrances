@@ -37,11 +37,17 @@ jobs:
       - name: Refresh Signature Scents snapshot
         run: node .github/scripts/build-featured-snapshot.mjs
 
+      # Whole catalog (data/catalog.json) + sitemap.xml with every perfume page.
+      # Kept separate so a failure here never blocks the Signature Scents update.
+      - name: Refresh catalog snapshot and sitemap
+        continue-on-error: true
+        run: node .github/scripts/build-catalog-snapshot.mjs
+
       - name: Commit if changed
         run: |
-          git add -A js/featured-snapshot.js images/featured
+          git add -A js/featured-snapshot.js images/featured data/catalog.json sitemap.xml
           if git diff --cached --quiet; then echo "No changes."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Signature Scents snapshot"
+          git commit -m "Update catalog snapshots"
           git push

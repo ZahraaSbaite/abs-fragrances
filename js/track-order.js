@@ -1,0 +1,98 @@
+/**
+ * ABS FRAGRANCES — track-order.js
+ * Customer order lookup (track-order.html). Needs the order number AND the phone number
+ * used at checkout; the API returns only status, dates, items and totals.
+ * The form is pre-filled with this browser's last order (saved at checkout) or ?id=…
+ */
+(function () {
+  const LAST_ORDER_KEY = 'abs_last_order';
+  const $ = s => document.getElementById(s);
+
+  // Steps a normal order moves through. 'Pending Payment' (Wish Money) sits before step 1.
+  const STEPS = [
+    { status: 'Pending', label: 'Order received' },
+    { status: 'Confirmed', label: 'Confirmed' },
+    { status: 'Shipped', label: 'On the way' },
+    { status: 'Delivered', label: 'Delivered' },
+  ];
+  const MESSAGES = {
+    'Pending Payment': 'We are waiting for your Wish Money payment. Once it arrives, your order moves to processing.',
+    Pending: "We've received your order and will confirm it shortly.",
+    Confirmed: 'Your order is confirmed and being prepared.',
+    Shipped: 'Your order is on its way to you.',
+    Delivered: 'Your order has been delivered. Enjoy your fragrance!',
+    Cancelled: 'This order was cancelled. If this is unexpected, please contact us on WhatsApp.',
+  };
+
+  const fmtDate = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  function resultHTML(o) {
+    const idx = o.status === 'Pending Payment' ? 0 : STEPS.findIndex(s => s.status === o.status);
+    const cancelled = o.status === 'Cancelled';
+    const steps = cancelled ? '' : `
+      <ol class="track-steps">
+        ${STEPS.map((s, i) => `<li class="${i < idx ? 'done' : i === idx ? 'current' : ''}"${i === idx ? ' aria-current="step"' : ''}>
+          <span class="track-dot" aria-hidden="true"></span><span>${i === 0 && o.status === 'Pending Payment' ? 'Awaiting payment' : s.label}</span></li>`).join('')}
+      </ol>`;
+    return `
+      <article class="track-card">
+        <header class="track-card-head">
+          <div>
+            <div class="track-label">Order</div>
+            <div class="track-id">${escapeHtml(o.id)}</div>
+          </div>
+          <span class="track-status ${cancelled ? 'cancelled' : o.status === 'Delivered' ? 'delivered' : ''}">${escapeHtml(o.status)}</span>
+        </header>
+        ${steps}
+        <p class="track-message">${MESSAGES[o.status] || ''}</p>
+        <ul class="track-items">
+          ${o.items.map(i => `<li><span>${i.quantity} × ${escapeHtml(i.name)}</span><span>${formatPrice(i.price_cents * i.quantity)}</span></li>`).join('')}
+          <li class="track-sub"><span>Delivery</span><span>${formatPrice(o.delivery_cents)}</span></li>
+          <li class="track-total"><span>Total · ${escapeHtml(o.payment_method)}</span><span>${formatPrice(o.total_cents)}</span></li>
+        </ul>
+        <div class="track-dates">Placed ${fmtDate(o.placed_at)}${o.updated_at && o.updated_at !== o.placed_at ? ` · Last update ${fmtDate(o.updated_at)}` : ''}</div>
+        <a class="pdp-help" href="${buildWaLink(`Hi! I have a question about my order ${o.id}.`)}" target="_blank" rel="noopener">Questions about this order? Chat with us on WhatsApp →</a>
+      </article>`;
+  }
+
+  async function lookup(id, phone) {
+    const btn = $('trackBtn'), err = $('trackError'), out = $('trackResult');
+    err.hidden = true;
+    btn.disabled = true; btn.textContent = 'Checking…';
+    out.innerHTML = '';
+    // The API can take a while to wake up; let the customer know it's still working.
+    const slow = setTimeout(() => { btn.textContent = 'Still checking…'; }, 6000);
+    try {
+      const res = await fetch(`${API_BASE}/orders/track?id=${encodeURIComponent(id)}&phone=${encodeURIComponent(phone)}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      out.innerHTML = resultHTML(data.order);
+      out.querySelector('.track-card').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    } catch (e) {
+      err.textContent = e.message === 'Failed to fetch' ? "We couldn't reach the store. Check your connection and try again." : e.message;
+      err.hidden = false;
+    } finally {
+      clearTimeout(slow);
+      btn.disabled = false; btn.textContent = 'Track order';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let last = {};
+    try { last = JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || '{}') || {}; } catch { /* ignore */ }
+    const params = new URLSearchParams(location.search);
+    $('trackId').value = params.get('id') || last.id || '';
+    $('trackPhone').value = (params.get('id') && params.get('id') !== last.id) ? '' : (last.phone || '');
+
+    $('trackForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = $('trackId').value.trim().toUpperCase();
+      const phone = $('trackPhone').value.trim();
+      const err = $('trackError');
+      if (!/^ORD-\d{6,}$/.test(id)) { err.textContent = 'Order numbers look like ORD-1731593200000.'; err.hidden = false; $('trackId').focus(); return; }
+      if (phone.replace(/\D/g, '').length < 7) { err.textContent = 'Please enter the phone number you ordered with.'; err.hidden = false; $('trackPhone').focus(); return; }
+      lookup(id, phone);
+    });
+    if ($('trackId').value && $('trackPhone').value) lookup($('trackId').value, $('trackPhone').value);
+  });
+})();

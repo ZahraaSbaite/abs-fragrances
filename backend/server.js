@@ -59,6 +59,8 @@ app.use('/api/auth/login', loginLimiter);
 app.post('/api/orders', writeLimiter);
 app.post('/api/reviews', writeLimiter);
 app.post('/api/messages', writeLimiter);
+app.get('/api/orders/track', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many lookups. Please try again in a few minutes.' } }));
 // Visit tracking: one beacon per page view — plenty for real browsing, caps scripted floods.
 app.post('/api/analytics/visit', rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false }));
 

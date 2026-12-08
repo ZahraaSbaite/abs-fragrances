@@ -159,3 +159,8 @@
 @media(max-width:480px){
   .stats-grid { grid-template-columns:1fr; }
 }
+
+/* Product form: occasion / season checkboxes */
+.fp-tags { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding-top: .3rem; }
+.fp-tag { font-family: var(--sans); font-size: .8rem; color: var(--ink); display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.fp-tag input { accent-color: var(--gold); }

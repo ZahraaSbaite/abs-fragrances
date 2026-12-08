@@ -1,12 +1,12 @@
 const express = require('express');
-const { pool } = require('../db');
+const { pool, requireSchema } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { productCols, withImageUrls } = require('../imageUrls');
 
 const router = express.Router();
 
 // GET /api/sales — public. Perfumes currently on sale (sale price set and lower than regular price).
-router.get('/', async (req, res) => {
+router.get('/', requireSchema, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT ${productCols('p')}, b.name AS brand_name, b.logo AS brand_logo

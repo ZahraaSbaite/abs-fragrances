@@ -139,12 +139,14 @@ async function handleCheckoutSubmit(e) {
       note: form.note.value.trim(),
     });
     saveCart([]); // clear the local cart silently — the order is already recorded server-side
+    // Pre-fills track-order.html on this device.
+    try { localStorage.setItem('abs_last_order', JSON.stringify({ id: order.id, phone: form.customer_phone.value.trim() })); } catch { /* storage blocked */ }
     if (paymentMethod === 'Wish Money') {
       renderWishMoneyInstructions(order);
     } else {
       renderCartDrawer();
       closeCart();
-      showToast(`Order ${order.id} placed! We'll contact you shortly 🎉`, 'success');
+      showToast(`Order ${order.id} placed! Track it any time from "Track My Order" 🎉`, 'success');
     }
   } catch (err) {
     showToast(err.message || 'Failed to place order', 'error');
@@ -175,7 +177,7 @@ function renderWishMoneyInstructions(order) {
             : `<span class="wm-row-val" style="font-size:.82rem;color:var(--danger)">Not set yet — contact us on WhatsApp</span>`}
         </div>
       </div>
-      <p>Once we receive your payment, your order moves to processing automatically. Questions? Message us on WhatsApp with your order ID.</p>
+      <p>Once we receive your payment, your order moves to processing automatically. You can follow it on <a href="track-order.html?id=${order.id}">Track My Order</a>. Questions? Message us on WhatsApp with your order ID.</p>
       <button type="button" class="checkout-submit-btn" onclick="finishWishMoneyOrder()">Done</button>
     </div>`;
 }

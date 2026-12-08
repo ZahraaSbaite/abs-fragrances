@@ -127,7 +127,7 @@ function slRows() {
   if (!list.length) { body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">No perfumes found.</td></tr>'; return; }
   body.innerHTML = list.map(p => {
     const d = SL.draft[p.id] || { on: false, value: '' };
-    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:cover">` : `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:1.2rem">${getBrandEmoji(p.brand)}</span>`;
+    const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain">` : `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:1.2rem">${getBrandEmoji(p.brand)}</span>`;
     return `<tr>
       <td><input type="checkbox" ${d.on ? 'checked' : ''} onchange="slToggle('${p.id}',this.checked)" /></td>
       <td><div style="width:40px;height:48px;overflow:hidden;background:var(--bg)">${thumb}</div></td>

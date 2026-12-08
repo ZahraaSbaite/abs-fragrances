@@ -1,5 +1,8 @@
 
 const GENDERS = ['Men', 'Women', 'Unisex', 'Musk'];
+// The site's root folder, worked out from this script's own address (js/products.js), so
+// saved data loads correctly from any page — including /perfume/<id> product pages.
+const SITE_ROOT = new URL('..', (document.currentScript && document.currentScript.src) || location.href).href;
 
 let BRANDS = {};
 let PRODUCTS = {};
@@ -49,6 +52,9 @@ function mapProduct(row) {
     price: formatPrice(row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : row.price_cents),
     intensity: row.intensity || '', stock: row.in_stock !== false,
     image: row.image_url || null, isFeatured: row.is_featured === true, isInspired: row.is_inspired === true,
+    inspiredBy: (row.is_inspired === true && row.inspired_by) || '',
+    family: row.family || '', occasions: row.occasions || [], seasons: row.seasons || [],
+    createdAt: row.created_at || '',
   };
 }
 
@@ -104,6 +110,7 @@ function initProducts(force) {
   if (cached) {
     // Instant render from cache; quietly update the globals for next time.
     applyCatalog(cached);
+    setCatalogState('ready');
     refresh.then(applyCatalog).catch(err => console.warn('Background refresh failed:', err));
     _productsPromise = Promise.resolve(PRODUCTS);
     return _productsPromise;
@@ -113,17 +120,75 @@ function initProducts(force) {
   // (js/featured-snapshot.js) so "Our Signature Scents" shows before the API answers.
   if (window.FEATURED_SNAPSHOT) applyCatalog(window.FEATURED_SNAPSHOT);
 
+  // The site also ships a saved copy of the whole catalog (data/catalog.json, refreshed by
+  // the GitHub workflow). It is served by Vercel, so it arrives in well under a second even
+  // while the API is still waking up. Whichever answers first is shown; the live API
+  // always gets the last word.
+  let live = false;
+  // (force = the admin, who must always see live data — never the saved copy.)
+  const snapshot = force ? Promise.resolve(false) : fetch(new URL('data/catalog.json', SITE_ROOT), { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(s => {
+      if (s && !live && s.products && s.products.length) { applyCatalog(s); setCatalogState('ready'); return true; }
+      return false;
+    })
+    .catch(() => false);
+
   _productsPromise = (async () => {
     try {
-      applyCatalog(await refresh);
+      const fresh = await Promise.race([refresh, snapshot.then(ok => (ok ? null : refresh))]);
+      if (fresh) { live = true; applyCatalog(fresh); setCatalogState('ready'); }
+      else refresh.then(f => { live = true; applyCatalog(f); }).catch(err => console.warn('Live catalog failed; showing saved copy:', err));
     } catch (err) {
       console.error('Failed to load products from API:', err);
+      if (await snapshot) return PRODUCTS;
       if (!window.FEATURED_SNAPSHOT) { BRANDS = {}; PRODUCTS = {}; }
+      setCatalogState('error');
     }
     return PRODUCTS;
   })();
   return _productsPromise;
 }
+
+// 'loading' until a catalog (saved or live) is shown, 'error' if none could be loaded.
+// Pages use it to show a loading or "try again" state instead of "No perfumes found".
+let CATALOG_STATE = 'loading';
+function setCatalogState(s) {
+  if (CATALOG_STATE === s) return;
+  CATALOG_STATE = s;
+  document.dispatchEvent(new CustomEvent('catalog:state', { detail: s }));
+}
+function retryCatalog() {
+  setCatalogState('loading');
+  return initProducts(true);
+}
+
+// Card grid placeholder while the catalog loads, or a retry message if it failed.
+function catalogStatusHTML() {
+  if (CATALOG_STATE === 'error') {
+    return `<div class="catalog-status" role="alert">
+      <div class="catalog-status-title">We couldn't load the perfumes</div>
+      <p>Please check your connection and try again. You can also order on WhatsApp.</p>
+      <button type="button" class="btn btn-gold" onclick="retryCatalog()">Try again</button>
+    </div>`;
+  }
+  return `<div class="catalog-status catalog-status-loading" aria-live="polite">
+      <span class="sr-only">Loading perfumes…</span>
+      ${'<div class="skeleton-card" aria-hidden="true"><div></div><span></span><span></span></div>'.repeat(8)}
+    </div>`;
+}
+
+// Link to a perfume's own page. Clean /perfume/<id> URLs on the live site (Vercel rewrites
+// them to product.html); product.html?id=… anywhere else, e.g. a local test server.
+function productUrl(id) {
+  const live = /(^|\.)abs-fragrances\.com$|vercel\.app$/.test(location.hostname);
+  return live ? `/perfume/${encodeURIComponent(id)}` : `product.html?id=${encodeURIComponent(id)}`;
+}
+
+// Discovery tags (same lists as the backend).
+const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Fresh', 'Gourmand', 'Citrus', 'Aquatic', 'Fruity', 'Spicy', 'Musky', 'Leather', 'Oud'];
+const OCCASIONS = ['Everyday', 'Office', 'Evening', 'Special Occasion'];
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 
 // Start downloading right away instead of waiting for DOMContentLoaded.
 // (Skipped on the admin dashboard, which manages its own loading.)
@@ -158,14 +223,27 @@ function getProductsByGenderAndBrand(gender, brandId) {
   return Object.values(PRODUCTS).filter(p =>
     p.gender.toLowerCase() === gender.toLowerCase() && p.brand === brandId);
 }
+// Lowercase, accents removed ("Érable" → "erable"), so searches forgive spelling details.
+function normalizeSearch(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+// One matcher for every search box. Each word typed must appear somewhere in the perfume's
+// name, brand, notes, gender, descriptions or the original it's inspired by — so
+// "dior sauvage" finds the perfume whose "Inspired by" is "Dior Sauvage".
+function productMatchesQuery(p, query) {
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = normalizeSearch([
+    p.name, p.brand && BRANDS[p.brand]?.name, p.brandName, (p.notes || []).join(' '),
+    p.gender, p.shortDesc, p.fullDesc, p.inspiredBy,
+  ].filter(Boolean).join(' '));
+  return words.every(w => hay.includes(w));
+}
+// Ranked: name and "inspired by" hits come before matches buried in a description.
 function searchProducts(query) {
-  const q = query.toLowerCase().trim();
   const all = Object.values(PRODUCTS);
+  const q = normalizeSearch(query);
   if (!q) return all;
-  return all.filter(p =>
-    p.name.toLowerCase().includes(q) ||
-    (p.brand && BRANDS[p.brand]?.name.toLowerCase().includes(q)) ||
-    p.notes?.some(n => n.toLowerCase().includes(q)) ||
-    p.gender.toLowerCase().includes(q) ||
-    p.shortDesc.toLowerCase().includes(q));
+  const score = p => (normalizeSearch(p.name).includes(q) ? 3 : 0) + (normalizeSearch(p.inspiredBy).includes(q) ? 2 : 0) + (p.stock === false ? -1 : 0);
+  return all.filter(p => productMatchesQuery(p, q)).sort((a, b) => score(b) - score(a));
 }

@@ -64,7 +64,8 @@ async function renderAnalyticsView() {
   const myToken = viewToken;
   try {
     const r = await fetch(`${API_BASE}/analytics/summary?days=${AN.days}`, { headers: { Authorization: `Bearer ${getToken()}` }, cache: 'no-store' });
-    const d = await r.json();
+    // An HTML reply (e.g. "Cannot GET") means the server is running a version without analytics.
+    const d = await r.json().catch(() => ({ error: r.status === 404 ? 'Analytics isn’t available on the server yet — the backend on Render needs to be redeployed.' : 'The server sent an unexpected reply.' }));
     if (!r.ok) throw new Error(d.error || 'Failed to load analytics');
     if (myToken !== viewToken) return; // the admin moved to another page meanwhile
     AN.data = d;
