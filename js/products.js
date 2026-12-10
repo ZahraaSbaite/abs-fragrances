@@ -51,6 +51,7 @@ function mapProduct(row) {
     finalCents: row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : row.price_cents,
     price: formatPrice(row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : row.price_cents),
     intensity: row.intensity || '', stock: row.in_stock !== false,
+    lowStock: row.in_stock !== false && row.low_stock === true, // admin: "Only a few left"
     image: row.image_url || null, isFeatured: row.is_featured === true, isInspired: row.is_inspired === true,
     inspiredBy: (row.is_inspired === true && row.inspired_by) || '',
     family: row.family || '', occasions: row.occasions || [], seasons: row.seasons || [],

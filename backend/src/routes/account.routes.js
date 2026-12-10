@@ -157,4 +157,38 @@ router.post('/orders/:id/return', async (req, res) => {
   }
 });
 
+/* ── Notifications (sale / only a few left / back in stock on saved perfumes) ── */
+
+// GET /api/account/notifications → { notifications: [...latest 40], unread }
+router.get('/notifications', async (req, res) => {
+  try {
+    const [list, unread] = await Promise.all([
+      pool.query(
+        `SELECT n.id, n.kind, n.message, n.created_at, n.read_at, n.product_id, p.name AS product_name
+         FROM notifications n LEFT JOIN products p ON p.id = n.product_id
+         WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT 40`, [req.user.id]),
+      pool.query('SELECT COUNT(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [req.user.id]),
+    ]);
+    res.set('Cache-Control', 'no-store');
+    res.json({ notifications: list.rows, unread: unread.rows[0].n });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not load notifications' });
+  }
+});
+
+// POST /api/account/notifications/read — body { ids?: [..] }; no ids = mark all read
+router.post('/notifications/read', async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(Number).filter(Number.isInteger).slice(0, 100) : null;
+  try {
+    const r = ids && ids.length
+      ? await pool.query('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL AND id = ANY($2::bigint[])', [req.user.id, ids])
+      : await pool.query('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL', [req.user.id]);
+    res.json({ marked: r.rowCount });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not update notifications' });
+  }
+});
+
 module.exports = router;

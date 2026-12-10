@@ -315,3 +315,55 @@ document.addEventListener('DOMContentLoaded', syncAccountNav);
 window.addEventListener('storage', e => {
   if (e.key === CUSTOMER_KEY) { syncAccountNav(); document.dispatchEvent(new CustomEvent('customer:changed')); }
 });
+
+/* ── Notifications for signed-in customers ──
+   News about saved perfumes (on sale, only a few left, back in stock) comes from the
+   server. The account icon shows how many are unread and leads to My Account →
+   Notifications; a short toast announces new ones once per browser session. */
+const NOTIF_SEEN_KEY = 'abs_notif_toasted';
+let _notifUnread = 0;
+let _notifLastFetch = 0;
+
+function renderNotifBadge(n) {
+  _notifUnread = n;
+  document.querySelectorAll('[data-account-link]').forEach(a => {
+    let badge = a.querySelector('[data-notif-badge]');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'cart-badge notif-badge';
+      badge.setAttribute('data-notif-badge', '');
+      a.appendChild(badge);
+    }
+    badge.textContent = n > 9 ? '9+' : String(n);
+    badge.style.display = n > 0 ? 'flex' : 'none';
+    a.href = (a.getAttribute('href') || 'account.html').split('#')[0] + (n > 0 ? '#notifications' : '');
+    if (n > 0) a.title = `${a.title.replace(/ — \d+ new.*$/, '')} — ${n} new notification${n === 1 ? '' : 's'}`;
+  });
+  document.querySelectorAll('[data-account-label]').forEach(el => {
+    el.textContent = el.textContent.replace(/ · \d+\+? new$/, '') + (n > 0 ? ` · ${n > 9 ? '9+' : n} new` : '');
+  });
+}
+
+async function refreshNotifications(force) {
+  if (!getCustomer()) { renderNotifBadge(0); return null; }
+  if (!force && Date.now() - _notifLastFetch < 60000) return null;
+  _notifLastFetch = Date.now();
+  const r = await customerApi('GET', '/account/notifications');
+  if (!r.ok) return null;
+  renderNotifBadge(r.data.unread || 0);
+  // One toast for news this browser hasn't announced yet.
+  try {
+    const seen = Number(sessionStorage.getItem(NOTIF_SEEN_KEY) || 0);
+    const fresh = (r.data.notifications || []).filter(x => !x.read_at && x.id > seen);
+    if (fresh.length && typeof showToast === 'function' && !/account\.html$/.test(location.pathname)) {
+      showToast(fresh.length === 1 ? fresh[0].message : `${fresh.length} updates on perfumes you saved — see My Account`, 'success');
+    }
+    const maxId = Math.max(seen, ...(r.data.notifications || []).map(x => Number(x.id)));
+    sessionStorage.setItem(NOTIF_SEEN_KEY, String(maxId));
+  } catch { /* storage blocked */ }
+  return r.data;
+}
+
+document.addEventListener('DOMContentLoaded', () => { if (!location.pathname.includes('/admin/')) refreshNotifications(true); });
+document.addEventListener('customer:changed', () => { _notifLastFetch = 0; refreshNotifications(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !location.pathname.includes('/admin/')) refreshNotifications(false); });

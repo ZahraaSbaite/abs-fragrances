@@ -12,7 +12,7 @@
 // Always includes image_is_data / image_v so withImageUrls() can build the link.
 function productCols(a = 'p') {
   return `${a}.id, ${a}.name, ${a}.brand_id, ${a}.gender, ${a}.notes, ${a}.short_desc, ${a}.full_desc,
-    ${a}.badge, ${a}.badge_class, ${a}.price_cents, ${a}.sale_price_cents, ${a}.intensity, ${a}.in_stock,
+    ${a}.badge, ${a}.badge_class, ${a}.price_cents, ${a}.sale_price_cents, ${a}.intensity, ${a}.in_stock, ${a}.low_stock,
     ${a}.is_featured, ${a}.is_inspired, ${a}.inspired_by, ${a}.family, ${a}.occasions, ${a}.seasons, ${a}.created_at,
     ${imageCols(`${a}.image_url`, 'image')}`;
 }

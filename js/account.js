@@ -12,6 +12,7 @@
   const NEXT = params.get('next');
   const TABS = [
     { id: 'orders', label: 'My Orders' },
+    { id: 'notifications', label: 'Notifications' },
     { id: 'saved', label: 'Saved Perfumes' },
     { id: 'details', label: 'Account Details' },
   ];
@@ -188,6 +189,7 @@
 
   function renderPanel(tab) {
     if (tab === 'orders') renderOrders();
+    else if (tab === 'notifications') renderNotifications();
     else if (tab === 'saved') renderSaved();
     else renderDetails();
   }
@@ -271,6 +273,47 @@
       ordersState.data = null;
       renderOrders();
     });
+  }
+
+  /* Notifications: news about saved perfumes (on sale / only a few left / back in stock) */
+  const NOTIF_ICON = { sale: '🏷️', low_stock: '⏳', restock: '✅' };
+  const timeAgo = d => {
+    const m = Math.round((Date.now() - new Date(d)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+    return fmtDay(d);
+  };
+  async function renderNotifications() {
+    const panel = $('accountPanel');
+    panel.innerHTML = '<div class="account-loading">Loading notifications…</div>';
+    const data = await refreshNotifications(true);
+    if (currentTab() !== 'notifications' || !$('accountPanel')) return;
+    if (!data) {
+      panel.innerHTML = '<div class="account-empty"><p>Could not load your notifications. Please try again.</p></div>';
+      return;
+    }
+    const list = data.notifications || [];
+    panel.innerHTML = list.length
+      ? `<p class="account-muted" style="margin:0 0 1rem">Updates on perfumes you saved with ♥ — when they go on sale, are running low, or come back in stock.</p>
+         <ul class="notif-list">${list.map(n => `
+           <li class="notif-item${n.read_at ? '' : ' unread'}">
+             <span class="notif-icon" aria-hidden="true">${NOTIF_ICON[n.kind] || '🔔'}</span>
+             <div class="notif-body">
+               <div class="notif-msg">${escapeHtml(n.message)}</div>
+               <div class="account-muted">${timeAgo(n.created_at)}${n.read_at ? '' : ' · <strong>New</strong>'}</div>
+             </div>
+             ${n.product_id && n.product_name ? `<a class="btn btn-outline btn-sm" href="${productUrl(n.product_id)}">View</a>` : ''}
+           </li>`).join('')}</ul>`
+      : `<div class="account-empty"><p>No notifications yet.</p>
+         <p class="account-muted">Tap ♥ on perfumes you like. We'll tell you here when one goes on sale, is running low, or comes back in stock.</p>
+         <a class="btn btn-gold" href="all-perfumes.html">Browse perfumes</a></div>`;
+    // Seen now → mark read (the "New" labels stay until the next visit).
+    if (data.unread > 0) {
+      const r = await customerApi('POST', '/account/notifications/read', {});
+      if (r.ok) renderNotifBadge(0);
+    }
   }
 
   /* Saved perfumes + recently viewed */

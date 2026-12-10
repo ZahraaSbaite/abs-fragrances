@@ -73,6 +73,38 @@ function schemaReady() {
       CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id) WHERE user_id IS NOT NULL;
       ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS gift_wrap_cents INTEGER NOT NULL DEFAULT 0;
       ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS return_days INTEGER NOT NULL DEFAULT 7;
+
+      -- "Only a few left" flag, set by the admin on a perfume that is still in stock.
+      ALTER TABLE products ADD COLUMN IF NOT EXISTS low_stock BOOLEAN NOT NULL DEFAULT false;
+
+      -- In-site notifications for signed-in customers about perfumes they saved:
+      -- on sale, only a few left, back in stock.
+      CREATE TABLE IF NOT EXISTS notifications (
+        id          BIGSERIAL PRIMARY KEY,
+        user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        product_id  TEXT REFERENCES products(id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL CHECK (kind IN ('sale', 'low_stock', 'restock')),
+        message     TEXT NOT NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        read_at     TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+
+      -- Every bulk price change, so the last one can be undone.
+      CREATE TABLE IF NOT EXISTS price_changes (
+        id              BIGSERIAL PRIMARY KEY,
+        batch_id        TEXT NOT NULL,
+        product_id      TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        old_price_cents INTEGER NOT NULL,
+        new_price_cents INTEGER NOT NULL,
+        old_sale_cents  INTEGER,
+        new_sale_cents  INTEGER,
+        percent         NUMERIC NOT NULL,
+        admin_id        UUID REFERENCES users(id) ON DELETE SET NULL,
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        undone_at       TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_price_changes_batch ON price_changes(batch_id);
     `)
       .catch(err => { _schema = null; throw err; });
   }
