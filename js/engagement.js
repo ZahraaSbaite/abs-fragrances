@@ -229,17 +229,156 @@ function relatedProductsHTML(id) {
     </div>`;
 }
 
+/* ─── Picked for you (signed-in customers) ─── */
+// Built from what they bought (strongest signal), saved and recently viewed: perfumes with
+// a similar scent to those, each with the reason ("Because you bought Yara").
+const BOUGHT_CACHE_KEY = 'abs_bought_v1';
+async function boughtProductIds() {
+  const c = signedInCustomer();
+  if (!c) return [];
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(BOUGHT_CACHE_KEY) || 'null');
+    if (hit && hit.email === c.email && Date.now() - hit.t < 10 * 60 * 1000) return hit.ids;
+  } catch { /* ignore */ }
+  const r = await customerApi('GET', '/account/orders');
+  if (!r.ok) return [];
+  const ids = [];
+  for (const o of r.data.orders || []) {
+    if (o.status === 'Cancelled') continue;
+    for (const it of o.items || []) if (it.product_id && !ids.includes(it.product_id)) ids.push(it.product_id);
+  }
+  try { sessionStorage.setItem(BOUGHT_CACHE_KEY, JSON.stringify({ email: c.email, t: Date.now(), ids })); } catch { /* ignore */ }
+  return ids;
+}
+
+async function getPicksForYou(limit = 8) {
+  if (!signedInCustomer() || typeof ScentProfile === 'undefined' || !Object.keys(PRODUCTS).length) return { picks: [], basis: '' };
+  const bought = (await boughtProductIds()).filter(id => PRODUCTS[id]);
+  const saved = getWishlist().filter(id => PRODUCTS[id]);
+  const recent = getRecentlyViewed().filter(id => PRODUCTS[id]);
+  const seeds = [
+    ...bought.slice(0, 5).map(id => ({ id, w: 1.6, why: 'Because you bought' })),
+    ...saved.slice(0, 5).map(id => ({ id, w: 1.2, why: 'Because you saved' })),
+    ...recent.slice(0, 5).map(id => ({ id, w: 1, why: 'Because you looked at' })),
+  ];
+  const skip = new Set([...bought, ...saved]);
+  const scores = new Map();
+  for (const s of seeds) {
+    for (const r of ScentProfile.similar(PRODUCTS[s.id], { limit: 8 })) {
+      if (skip.has(r.p.id)) continue;
+      const cur = scores.get(r.p.id) || { p: r.p, score: 0, best: 0, why: '' };
+      const add = r.score * s.w;
+      cur.score += add;
+      if (add > cur.best) { cur.best = add; cur.why = `${s.why} ${PRODUCTS[s.id].name}`; }
+      scores.set(r.p.id, cur);
+    }
+  }
+  const picks = [...scores.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  return { picks, basis: bought.length ? 'orders' : saved.length ? 'saved' : recent.length ? 'viewed' : '' };
+}
+
+let _forYouRun = 0;
+async function renderForYou() {
+  const sec = document.getElementById('forYou');
+  const row = document.getElementById('forYouRow');
+  if (!sec || !row) return;
+  const run = ++_forYouRun;
+  const { picks, basis } = await getPicksForYou(8);
+  if (run !== _forYouRun) return; // a newer render started meanwhile
+  sec.hidden = picks.length < 2;
+  const eyebrow = document.getElementById('forYouEyebrow');
+  if (eyebrow) eyebrow.textContent = { orders: 'Based on your orders', saved: 'Based on what you saved', viewed: 'Based on what you looked at' }[basis] || '';
+  row.innerHTML = picks.map(r => miniCardHTML(r.p, r.why)).join('');
+}
+
+/* ─── Best Sellers & New Arrivals (home page) ─── */
+// Best Sellers come from real orders (best_rank from the API); New Arrivals are the
+// perfumes added recently. Falls back to the admin's own badges when automatic badges are off.
+let _trendTab = '';
+function trendLists() {
+  const all = Object.values(PRODUCTS).filter(p => p.stock !== false);
+  const best = all.filter(p => p.badge === 'Bestseller').sort((a, b) => (a.bestRank || 99) - (b.bestRank || 99));
+  const fresh = all.filter(p => p.badge === 'New Arrival').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return { best: best.slice(0, 8), new: fresh.slice(0, 8) };
+}
+function renderTrending(tab) {
+  const sec = document.getElementById('trending');
+  const grid = document.getElementById('trendGrid');
+  if (!sec || !grid) return;
+  const lists = trendLists();
+  if (tab) _trendTab = tab;
+  if (!lists[_trendTab] || !lists[_trendTab].length) _trendTab = lists.best.length ? 'best' : 'new';
+  sec.hidden = !lists.best.length && !lists.new.length;
+  sec.querySelectorAll('[data-trend]').forEach(b => {
+    const k = b.dataset.trend;
+    b.hidden = !lists[k].length;
+    b.classList.toggle('active', k === _trendTab);
+    b.setAttribute('aria-selected', String(k === _trendTab));
+  });
+  grid.innerHTML = lists[_trendTab].map(p => productCardHTML(p)).join('');
+  grid.querySelectorAll('.fade-up').forEach(el => el.classList.add('visible'));
+}
+
+/* ─── Flash sale banner (home page) ─── */
+let _flashInfo = null;
+let _flashAskedAt = 0;
+function loadFlashInfo() {
+  if (Date.now() - _flashAskedAt < 5000) return;
+  _flashAskedAt = Date.now();
+  fetchJson('/sales/flash', { retries: 1 })
+    .then(d => { _flashInfo = d; renderFlashBand(); })
+    .catch(() => {});
+}
+function renderFlashBand() {
+  const band = document.getElementById('flashBand');
+  if (!band || !_flashInfo) return;
+  const now = Date.now();
+  const live = (_flashInfo.live || []).find(f => Date.parse(f.ends_at) > now && f.perfumes > 0);
+  const soon = !live && (_flashInfo.upcoming || []).find(f => Date.parse(f.starts_at) > now);
+  const f = live || soon;
+  band.hidden = !f;
+  if (!f) { band.innerHTML = ''; return; }
+  const pct = Math.round(f.percent);
+  band.innerHTML = live
+    ? `<div class="flash-band-inner">
+        <span class="flash-band-tag">⚡ Flash sale</span>
+        <strong>${escapeHtml(f.name)}</strong>
+        <span>${pct}% off ${f.perfumes === 1 ? 'one perfume' : f.perfumes + ' perfumes'}</span>
+        <span class="flash-band-clock" data-ends="${escapeAttr(f.ends_at)}" data-seconds="1" data-prefix="Ends in ">Ends in ${timeLeftText(f.ends_at, true)}</span>
+        <a class="btn btn-gold btn-sm" href="all-perfumes.html?gender=Sale">Shop the sale →</a>
+      </div>`
+    : `<div class="flash-band-inner">
+        <span class="flash-band-tag">⚡ Coming soon</span>
+        <strong>${escapeHtml(f.name)}</strong>
+        <span>${pct}% off</span>
+        <span class="flash-band-clock" data-ends="${escapeAttr(f.starts_at)}" data-seconds="1" data-prefix="Starts in ">Starts in ${timeLeftText(f.starts_at, true)}</span>
+      </div>`;
+}
+
 /* ─── Init ─── */
 document.addEventListener('DOMContentLoaded', () => {
   syncWishlistUI();
   renderRecentlyViewed();
   pullListsFromAccount();
+  renderTrending();
+  renderForYou();
+  if (document.getElementById('flashBand')) loadFlashInfo();
+  document.querySelectorAll('[data-trend]').forEach(b => b.addEventListener('click', () => renderTrending(b.dataset.trend)));
 });
-document.addEventListener('customer:changed', () => { if (signedInCustomer()) pullListsFromAccount(); });
+document.addEventListener('customer:changed', () => {
+  try { sessionStorage.removeItem(BOUGHT_CACHE_KEY); } catch { /* ignore */ }
+  if (signedInCustomer()) pullListsFromAccount();
+  renderForYou();
+});
 document.addEventListener('catalog:updated', () => {
   syncWishlistUI();
   renderRecentlyViewed();
+  renderTrending();
+  renderForYou();
+  // A countdown ran out (the catalog reloads then) — ask again what is running.
+  if (document.getElementById('flashBand')) loadFlashInfo();
 });
+document.addEventListener('wishlist:updated', () => renderForYou());
 // Keep other open tabs in step.
 window.addEventListener('storage', e => {
   if (e.key === WISHLIST_KEY) { syncWishlistUI(); document.dispatchEvent(new CustomEvent('wishlist:updated')); }

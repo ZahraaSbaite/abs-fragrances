@@ -38,6 +38,7 @@
 })();
 
 const SL = { search: '', filter: '', draft: {}, bundles: [], form: null,
+  flash: { name: '', percent: '', start: '', end: '', scope: '', round: 'cent', picked: [], pickSearch: '', preview: null, list: null, busy: false },
   bulk: { percent: '', scope: '', round: 'cent', includeSale: true, preview: null, last: null, busy: false } };
 
 function slToken() { return { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }; }
@@ -52,7 +53,9 @@ async function renderSalesView() {
   });
   SL.form = null;
   SL.bulk.preview = null;
+  SL.flash.preview = null;
   slLoadLastPriceChange();
+  slLoadFlashSales();
   try {
     const r = await fetch(`${API_BASE}/bundles/all`, { headers: slToken() });
     const d = await r.json();
@@ -63,6 +66,7 @@ async function renderSalesView() {
 
 function slRender() {
   document.getElementById('dashContent').innerHTML = `
+    <div class="sl-card" id="slFlash">${slFlashHTML()}</div>
     <div class="sl-card" id="slBulk">${slBulkHTML()}</div>
     <div class="sl-card" id="slSales">
       <div class="sl-head">
@@ -150,6 +154,7 @@ function slStatusTag(p) {
   const savedValue = p.onSale ? (p.saleCents / 100).toFixed(2) : '';
   const changed = d.on !== p.onSale || (d.on && slCents(d.value) !== slCents(savedValue));
   if (changed) return '<span class="sl-tag off" style="background:rgba(196,162,112,.2);color:var(--gold)">Not saved</span>';
+  if (p.onSale && p.saleEndsAt) return `<span class="sl-tag" title="Part of a flash sale. Changing its price here makes it an ordinary sale.">Flash · ends ${slWhen(p.saleEndsAt)}</span>`;
   return p.onSale ? '<span class="sl-tag">On sale</span>' : '<span class="sl-tag off">Regular</span>';
 }
 
@@ -487,4 +492,183 @@ async function slBulkUndo() {
     return;
   } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
   SL.bulk.busy = false; slBulkRefresh();
+}
+
+/* ───────────── Flash sales (start and end by themselves) ───────────── */
+function slWhen(iso) {
+  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+// <input type="datetime-local"> value for a Date, in the admin's own time zone.
+function slLocalInput(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+const SL_FLASH_STATUS = {
+  live: ['Running', 'background:#b3372f;color:#fff'],
+  scheduled: ['Scheduled', 'background:rgba(196,162,112,.2);color:var(--gold)'],
+  ended: ['Finished', ''],
+  cancelled: ['Cancelled', ''],
+};
+function slFlashHTML() {
+  const F = SL.flash;
+  const pv = F.preview;
+  const money = c => formatPrice(c);
+  const scopes = slBulkScopes().map(([v, l]) => [v, v === '' ? 'All perfumes' : l]).concat([['pick', 'Choose perfumes…']]);
+  const q = normalizeSearch(F.pickSearch);
+  const matches = F.scope === 'pick' && q ? Object.values(PRODUCTS).filter(p => productMatchesQuery(p, q)).slice(0, 25) : [];
+  const list = F.list;
+  return `
+    <div class="sl-head">
+      <div>
+        <h3>Flash sales</h3>
+        <div class="sl-sub">A discount that <strong>starts and ends by itself</strong>. While it runs, customers see a countdown on the perfumes and on the home page.
+          When it ends, each perfume goes back to its usual price (or the sale it had before). Sales you set in the table below stay on until you end them.</div>
+      </div>
+    </div>
+    <div class="sl-form" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      <div><label for="slfName">Name customers see</label><input class="sl-search" style="max-width:none;width:100%" id="slfName" maxlength="80" placeholder="Weekend Flash Sale" value="${esc(F.name)}" oninput="SL.flash.name=this.value"/></div>
+      <div><label for="slfPct">% off</label><input class="sl-price" style="width:100%" id="slfPct" type="number" min="1" max="90" step="1" placeholder="20" value="${esc(F.percent)}" oninput="SL.flash.percent=this.value;slFlashDirty()"/></div>
+      <div><label for="slfStart">Starts (empty = now)</label><input class="sl-search" style="max-width:none;width:100%" id="slfStart" type="datetime-local" value="${esc(F.start)}" onchange="SL.flash.start=this.value;slFlashDirty()"/></div>
+      <div><label for="slfEnd">Ends</label><input class="sl-search" style="max-width:none;width:100%" id="slfEnd" type="datetime-local" value="${esc(F.end)}" onchange="SL.flash.end=this.value;slFlashDirty()"/>
+        <div style="display:flex;gap:.35rem;margin-top:.4rem;flex-wrap:wrap">
+          ${[[24, '24 hours'], [48, '2 days'], [72, '3 days'], [168, '1 week']].map(([h, l]) => `<button type="button" class="sl-chip" style="padding:.3rem .55rem" onclick="slFlashLength(${h})">${l}</button>`).join('')}
+        </div></div>
+      <div><label for="slfScope">Perfumes</label><select class="sl-search" style="max-width:none;width:100%" id="slfScope" onchange="SL.flash.scope=this.value;slFlashDirty(true)">
+        ${scopes.map(([v, l]) => `<option value="${esc(v)}" ${F.scope === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <div><label for="slfRound">Prices</label><select class="sl-search" style="max-width:none;width:100%" id="slfRound" onchange="SL.flash.round=this.value;slFlashDirty()">
+        ${[['cent', 'Exact (to the cent)'], ['half', 'Round to $0.50'], ['dollar', 'Round to $1']].map(([v, l]) => `<option value="${v}" ${F.round === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${F.scope === 'pick' ? `
+      <div class="full">
+        <label for="slfPick">Add perfumes (${F.picked.length} chosen)</label>
+        <input class="sl-search" style="max-width:none;width:100%" id="slfPick" placeholder="Type a perfume or brand name…" value="${esc(F.pickSearch)}" oninput="SL.flash.pickSearch=this.value;slFlashRefresh('slfPick')"/>
+        ${matches.length ? `<div class="sl-items" style="max-height:220px;overflow:auto">${matches.map(p => `
+          <label class="sl-item" style="cursor:pointer"><span>${esc(p.name)} <span style="color:var(--muted)">· ${esc(getBrandName(p.brand))} · ${p.regularPrice}</span></span>
+            <input type="checkbox" ${F.picked.includes(p.id) ? 'checked' : ''} onchange="slFlashPick('${p.id}',this.checked)"/></label>`).join('')}</div>` : ''}
+        ${F.picked.length ? `<div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">${F.picked.map(id => PRODUCTS[id] ? `<button type="button" class="sl-chip active" title="Remove" onclick="slFlashPick('${id}',false)">${esc(PRODUCTS[id].name)} ✕</button>` : '').join('')}</div>` : ''}
+      </div>` : ''}
+      <div class="full" style="display:flex;gap:.6rem;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="slFlashSubmit(true)" ${F.busy ? 'disabled' : ''}>Preview</button>
+        <button class="btn btn-gold btn-sm" onclick="slFlashSubmit(false)" ${F.busy ? 'disabled' : ''}>Schedule flash sale</button>
+      </div>
+      ${pv ? `<div class="full">
+        <div class="sl-sub" style="color:var(--navy);margin-bottom:.5rem"><strong>${pv.count}</strong> of ${pv.matched} perfume${pv.matched === 1 ? '' : 's'} would get ${Number(F.percent)}% off at today's prices.
+          ${pv.skipped.cheaper ? `${pv.skipped.cheaper} already cost less on their own sale and keep it.` : ''}
+          ${pv.skipped.other_flash ? `${pv.skipped.other_flash} are in another running flash sale.` : ''}</div>
+        ${pv.sample.length ? `<table class="data-table"><thead><tr><th>Perfume</th><th>Usual price</th><th>Flash price</th></tr></thead><tbody>
+          ${pv.sample.map(x => `<tr><td>${esc(x.name)}</td><td>${money(x.price_cents)}</td><td><strong>${money(x.sale_price_cents)}</strong></td></tr>`).join('')}
+          ${pv.count > pv.sample.length ? `<tr><td colspan="3" class="sl-sub">…and ${pv.count - pv.sample.length} more</td></tr>` : ''}</tbody></table>` : ''}
+      </div>` : ''}
+    </div>
+    ${!list ? '<div class="sl-bar sl-sub">Loading flash sales…</div>' : !list.length ? '<div class="sl-bar sl-sub">No flash sales yet.</div>' : `
+    <div class="sl-scroll" style="max-height:320px">
+      <table class="data-table"><thead><tr><th>Name</th><th>Discount</th><th>Runs</th><th>Perfumes</th><th>Status</th><th></th></tr></thead>
+      <tbody>${list.map(f => {
+        const [label, style] = SL_FLASH_STATUS[f.status] || [f.status, ''];
+        const clock = f.status === 'live' ? `<div class="sl-sub" data-ends="${esc(f.ends_at)}" data-prefix="ends in ">ends in ${timeLeftText(f.ends_at)}</div>`
+          : f.status === 'scheduled' ? `<div class="sl-sub" data-ends="${esc(f.starts_at)}" data-prefix="starts in ">starts in ${timeLeftText(f.starts_at)}</div>` : '';
+        const action = f.status === 'live' ? `<button class="btn btn-outline btn-sm" onclick="slFlashEnd(${f.id},'end')">End now</button>`
+          : f.status === 'scheduled' ? `<button class="btn btn-outline btn-sm" onclick="slFlashEnd(${f.id},'cancel')">Cancel</button>`
+            : `<button class="btn btn-outline btn-sm" onclick="slFlashRemove(${f.id})">Remove</button>`;
+        return `<tr>
+          <td style="color:var(--navy)">${esc(f.name)}</td><td>${Number(f.percent)}%</td>
+          <td style="font-size:.78rem">${slWhen(f.starts_at)} →<br>${slWhen(f.ends_at)}</td>
+          <td>${f.status === 'scheduled' ? '—' : f.perfumes}</td>
+          <td><span class="sl-tag off" style="${style}">${label}</span>${clock}</td>
+          <td>${action}</td></tr>`;
+      }).join('')}</tbody></table>
+    </div>`}`;
+}
+function slFlashRefresh(focusId) {
+  const box = document.getElementById('slFlash');
+  if (!box) return;
+  const pos = focusId && document.getElementById(focusId) ? document.getElementById(focusId).selectionStart : null;
+  box.innerHTML = slFlashHTML();
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch { /* not a text box */ } }
+  }
+}
+// A changed choice hides an old preview (redraw only when needed, so typing isn't lost).
+function slFlashDirty(redraw) {
+  if (SL.flash.preview || redraw) { SL.flash.preview = null; slFlashRefresh(); }
+}
+function slFlashLength(hours) {
+  const F = SL.flash;
+  const start = F.start ? new Date(F.start) : new Date();
+  F.end = slLocalInput(new Date(start.getTime() + hours * 3600 * 1000));
+  F.preview = null;
+  slFlashRefresh();
+}
+function slFlashPick(id, on) {
+  const F = SL.flash;
+  F.picked = on ? [...new Set([...F.picked, id])] : F.picked.filter(x => x !== id);
+  F.preview = null;
+  slFlashRefresh(on || F.pickSearch ? 'slfPick' : null);
+}
+function slFlashBody(dryRun) {
+  const F = SL.flash;
+  const body = { name: F.name.trim(), percent: Number(F.percent), round: F.round, dry_run: dryRun,
+    starts_at: F.start ? new Date(F.start).toISOString() : null, ends_at: F.end ? new Date(F.end).toISOString() : null };
+  if (F.scope.startsWith('g:')) body.gender = F.scope.slice(2);
+  if (F.scope.startsWith('b:')) body.brand_id = F.scope.slice(2);
+  if (F.scope === 'pick') body.product_ids = F.picked;
+  return body;
+}
+async function slFlashSubmit(dryRun) {
+  const F = SL.flash;
+  const body = slFlashBody(dryRun);
+  if (!body.name) return showToast('Give the flash sale a name.', 'error');
+  if (!(body.percent >= 1 && body.percent <= 90)) return showToast('Enter a discount between 1% and 90%.', 'error');
+  if (!body.ends_at) return showToast('Choose when the flash sale ends.', 'error');
+  if (F.scope === 'pick' && !F.picked.length) return showToast('Choose at least one perfume.', 'error');
+  if (!dryRun) {
+    const startsNow = !F.start || new Date(F.start) <= new Date();
+    const what = F.scope === 'pick' ? `${F.picked.length} perfume${F.picked.length === 1 ? '' : 's'}` : (slBulkScopes().find(([v]) => v === F.scope) || ['', 'all perfumes'])[1].toLowerCase();
+    if (!confirm(`${startsNow ? 'Start' : 'Schedule'} "${body.name}": ${body.percent}% off ${what}${startsNow ? ' now' : ' from ' + slWhen(body.starts_at)} until ${slWhen(body.ends_at)}?`)) return;
+  }
+  F.busy = true; slFlashRefresh();
+  try {
+    const r = await fetch(`${API_BASE}/sales/flash`, { method: 'POST', headers: slToken(), body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not save the flash sale');
+    if (dryRun) { F.preview = d; }
+    else {
+      const fs = d.flash_sale;
+      showToast(fs.status === 'live' ? `Flash sale is running on ${fs.perfumes} perfume${fs.perfumes === 1 ? '' : 's'} ✓` : `Flash sale scheduled for ${slWhen(fs.starts_at)} ✓`, 'success');
+      SL.flash = { ...SL.flash, name: '', percent: '', start: '', end: '', picked: [], pickSearch: '', preview: null, busy: false };
+      await loadProductsData();
+      await renderSalesView();
+      return;
+    }
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+  F.busy = false; slFlashRefresh();
+}
+async function slLoadFlashSales() {
+  try {
+    const r = await fetch(`${API_BASE}/sales/flash/all`, { headers: slToken(), cache: 'no-store' });
+    const d = await r.json();
+    SL.flash.list = r.ok ? d.flash_sales : [];
+  } catch { SL.flash.list = []; }
+  slFlashRefresh();
+}
+async function slFlashEnd(id, kind) {
+  const f = (SL.flash.list || []).find(x => x.id === id);
+  if (!f || !confirm(kind === 'end' ? `End "${f.name}" now? Its perfumes go back to their usual prices.` : `Cancel "${f.name}"? It won't start.`)) return;
+  try {
+    const r = await fetch(`${API_BASE}/sales/flash/${id}/end`, { method: 'POST', headers: slToken() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not end it');
+    showToast(d.status === 'cancelled' ? 'Flash sale cancelled ✓' : `Flash sale ended — ${d.restored} price${d.restored === 1 ? '' : 's'} back to normal ✓`, 'success');
+    await loadProductsData();
+    await renderSalesView();
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+}
+async function slFlashRemove(id) {
+  try {
+    const r = await fetch(`${API_BASE}/sales/flash/${id}`, { method: 'DELETE', headers: slToken() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not remove it');
+    SL.flash.list = SL.flash.list.filter(x => x.id !== id);
+    slFlashRefresh();
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
 }

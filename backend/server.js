@@ -17,6 +17,9 @@ const bundlesRoutes = require('./src/routes/bundles.routes');
 const analyticsRoutes = require('./src/routes/analytics.routes');
 const chatRoutes = require('./src/routes/chat.routes');
 const accountRoutes = require('./src/routes/account.routes');
+const marketingRoutes = require('./src/routes/marketing.routes');
+const { sweepFlashSales } = require('./src/flashSales');
+const { schemaReady } = require('./src/db');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -87,6 +90,7 @@ app.use('/api/bundles', bundlesRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/account', accountRoutes);
+app.use('/api/marketing', marketingRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {
@@ -104,3 +108,11 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+
+// Flash sales start and end on time: checked every minute (and before product/checkout
+// requests, see src/flashSales.js). Waits for the startup migration first.
+const flashTimer = setInterval(() => {
+  schemaReady().then(() => sweepFlashSales({ force: true }), () => {});
+}, 60 * 1000);
+flashTimer.unref();
+schemaReady().then(() => sweepFlashSales({ force: true }), () => {});

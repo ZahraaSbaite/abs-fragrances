@@ -134,3 +134,14 @@ Full details in `backend/README.md`.
 - Prices are stored in cents (`price_cents`) to avoid floating-point rounding issues.
 - Cart lives entirely in the browser (`localStorage`) — there's no server-side cart table.
 - Product images are stored as either an external URL or a base64 data URL (uploaded via the admin dashboard).
+## Flash sales, automatic badges, marketing emails
+
+- **Flash sales** (admin → Sales & Bundles → Flash sales): X% off chosen perfumes from a start to an end time.
+  They start and end by themselves (checked every minute, and before product/checkout requests), and each
+  perfume gets back its usual price, or the sale it had before, when one ends. Logic: `src/flashSales.js`.
+- **Automatic badges** (admin → Social & Contact → Badges, on by default): Bestseller = the 10 perfumes that sold
+  the most in the last 90 days; New Arrival = added in the last 30 days. Logic: `src/badges.js`.
+- **Customers also bought** on perfume pages: `GET /api/products/:id/also-bought` (ids only, from real orders).
+- **Marketing emails** (admin → Email Campaigns): sent only to customers who ticked "Email me about new arrivals
+  and offers", each with an unsubscribe link. Needs email set up (EMAIL_PROVIDER / EMAIL_FROM). Brevo's free plan
+  allows 300 emails a day.

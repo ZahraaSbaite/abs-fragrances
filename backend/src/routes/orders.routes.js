@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, requireSchema } = require('../db');
 const { requireAuth, optionalAuth, requireAdmin } = require('../middleware/auth');
 const { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange } = require('../orderEmails');
+const { flashSweep } = require('../flashSales'); // flash prices must be current before an order is priced
 
 const router = express.Router();
 router.use(requireSchema); // gift / return columns are added on startup
@@ -16,7 +17,7 @@ const text = (v, max) => { const s = typeof v === 'string' ? v.trim().slice(0, m
 //         items: [{ product_id, quantity }], bundles?: [...],
 //         gift?: { recipient_name?, recipient_phone?, message?, wrap? } }
 // Prices are looked up server-side from the products table — never trust client-sent prices.
-router.post('/', optionalAuth, async (req, res) => {
+router.post('/', optionalAuth, flashSweep, async (req, res) => {
   const {
     customer_name, customer_phone, customer_address, customer_email,
     location_url, payment_method, note, items: cartItems, bundles: cartBundles,

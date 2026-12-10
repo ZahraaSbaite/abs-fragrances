@@ -4,6 +4,8 @@ const { requireAuth, optionalAuth, requireAdmin } = require('../middleware/auth'
 const { notifyRestock } = require('../restockEmails');
 const { notifyChanges } = require('../notify');
 const { imageCols, productCols, withImageUrls, sendImage, isOwnImageLink } = require('../imageUrls');
+const { flashSweep } = require('../flashSales');
+const { applyAutoBadges } = require('../badges');
 
 const router = express.Router();
 router.use(requireSchema); // inspired_by column must exist before any product query
@@ -28,7 +30,7 @@ const CLEAN = {
 };
 
 // GET /api/products — optional query filters: ?gender=Men&brand=rasasi&q=search
-router.get('/', async (req, res) => {
+router.get('/', flashSweep, async (req, res) => {
   const { gender, brand, q } = req.query;
   const clauses = [];
   const params = [];
@@ -52,7 +54,7 @@ router.get('/', async (req, res) => {
     );
     // Short cache so repeat visits / other pages don't re-hit the (sleepy) server.
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
-    res.json({ products: withImageUrls(result.rows, req) });
+    res.json({ products: withImageUrls(await applyAutoBadges(result.rows), req) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to fetch products' });
@@ -311,8 +313,38 @@ router.post('/:id/notify', optionalAuth, async (req, res) => {
   }
 });
 
+// GET /api/products/:id/also-bought — perfumes bought together with this one (same order,
+// or the same signed-in customer), most often first. Only ids are returned, never order data.
+const ALSO_TTL_MS = 10 * 60 * 1000;
+const alsoCache = new Map();
+router.get('/:id/also-bought', async (req, res) => {
+  const id = String(req.params.id);
+  const hit = alsoCache.get(id);
+  res.set('Cache-Control', 'public, max-age=600');
+  if (hit && Date.now() - hit.t < ALSO_TTL_MS) return res.json({ product_ids: hit.ids });
+  try {
+    const r = await pool.query(
+      `WITH mine AS (
+         SELECT o.id AS order_id, o.user_id FROM order_items oi JOIN orders o ON o.id = oi.order_id
+          WHERE oi.product_id = $1 AND o.status NOT IN ('Cancelled', 'Returned'))
+       SELECT oi.product_id, COUNT(DISTINCT COALESCE(o.user_id::text, o.id))::int AS buyers
+         FROM orders o JOIN order_items oi ON oi.order_id = o.id
+        WHERE o.status NOT IN ('Cancelled', 'Returned') AND oi.product_id IS NOT NULL AND oi.product_id <> $1
+          AND (o.id IN (SELECT order_id FROM mine)
+               OR o.user_id IN (SELECT user_id FROM mine WHERE user_id IS NOT NULL))
+        GROUP BY oi.product_id ORDER BY buyers DESC, oi.product_id LIMIT 6`, [id]);
+    const ids = r.rows.map(x => x.product_id);
+    if (alsoCache.size > 500) alsoCache.clear();
+    alsoCache.set(id, { t: Date.now(), ids });
+    res.json({ product_ids: ids });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load suggestions' });
+  }
+});
+
 // GET /api/products/:id
-router.get('/:id', async (req, res) => {
+router.get('/:id', flashSweep, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT ${productCols('p')}, b.name AS brand_name, b.logo AS brand_logo
@@ -321,7 +353,7 @@ router.get('/:id', async (req, res) => {
       [req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Product not found' });
-    res.json({ product: withImageUrls(result.rows, req)[0] });
+    res.json({ product: withImageUrls(await applyAutoBadges(result.rows), req)[0] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to fetch product' });
@@ -374,6 +406,11 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     if (req.body[field] !== undefined) {
       params.push(CLEAN[field] ? CLEAN[field](req.body[field]) : req.body[field]);
       updates.push(`${field} = $${params.length}`);
+      // A sale price changed by hand replaces any running flash sale on this perfume: it
+      // then stays on until the admin ends it (the flash sale's timer leaves it alone).
+      if (field === 'sale_price_cents') {
+        updates.push(`sale_ends_at = CASE WHEN sale_price_cents IS DISTINCT FROM $${params.length}::int THEN NULL ELSE sale_ends_at END`);
+      }
     }
   }
   if (!updates.length) return res.json({ product: { id: req.params.id } }); // nothing changed

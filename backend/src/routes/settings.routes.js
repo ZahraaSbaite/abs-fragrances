@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool, requireSchema } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { invalidateBadges } = require('../badges');
 
 const router = express.Router();
 router.use(requireSchema); // store-information columns are added on startup
@@ -41,6 +42,12 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
     params.push(n);
     updates.push(`${field} = $${params.length}`);
   }
+  // On/off settings.
+  for (const field of ['auto_badges']) {
+    if (req.body[field] === undefined) continue;
+    params.push(req.body[field] === true);
+    updates.push(`${field} = $${params.length}`);
+  }
   if (!updates.length) return res.status(400).json({ error: 'No fields to update' });
   updates.push('updated_at = now()');
 
@@ -49,6 +56,7 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
       `UPDATE site_settings SET ${updates.join(', ')} WHERE id = 'main' RETURNING *`,
       params
     );
+    invalidateBadges(); // the automatic badges switch takes effect straight away
     res.json({ settings: result.rows[0] });
   } catch (err) {
     console.error(err);

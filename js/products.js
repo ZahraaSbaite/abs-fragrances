@@ -38,18 +38,29 @@ function formatPrice(cents) {
 }
 
 function mapProduct(row) {
+  // A flash sale carries its end time; once it has passed the sale is over even if this
+  // copy of the catalog is older than that (the server puts the usual price back on time).
+  const saleEndsAt = row.sale_ends_at || '';
+  const saleLive = row.sale_price_cents != null && row.sale_price_cents < row.price_cents &&
+    !(saleEndsAt && Date.parse(saleEndsAt) <= Date.now());
+  // display_badge = what customers see (automatic Bestseller / New Arrival when that is on);
+  // badge = the admin's own choice, which is what the edit forms show and save.
+  const shownBadge = row.display_badge !== undefined ? row.display_badge : (row.badge || '');
   return {
     id: row.id, name: row.name, brand: row.brand_id,
     brandName: row.brand_name || (BRANDS[row.brand_id] && BRANDS[row.brand_id].name) || '',
     gender: row.gender, notes: row.notes || [],
     shortDesc: row.short_desc || '', fullDesc: row.full_desc || '',
-    badge: row.badge || '', badgeClass: row.badge_class || '',
+    badge: shownBadge || '', badgeClass: (row.display_badge !== undefined ? row.display_badge_class : row.badge_class) || '',
+    manualBadge: row.badge || '', manualBadgeClass: row.badge_class || '',
+    bestRank: row.best_rank || null,
     priceCents: row.price_cents, regularPrice: formatPrice(row.price_cents),
-    saleCents: row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : null,
-    onSale: row.sale_price_cents != null && row.sale_price_cents < row.price_cents,
+    saleCents: saleLive ? row.sale_price_cents : null,
+    onSale: saleLive,
+    saleEndsAt: saleLive ? saleEndsAt : '',
     // finalCents / price = what the customer actually pays (sale price when on sale)
-    finalCents: row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : row.price_cents,
-    price: formatPrice(row.sale_price_cents != null && row.sale_price_cents < row.price_cents ? row.sale_price_cents : row.price_cents),
+    finalCents: saleLive ? row.sale_price_cents : row.price_cents,
+    price: formatPrice(saleLive ? row.sale_price_cents : row.price_cents),
     intensity: row.intensity || '', stock: row.in_stock !== false,
     lowStock: row.in_stock !== false && row.low_stock === true, // admin: "Only a few left"
     image: row.image_url || null, isFeatured: row.is_featured === true, isInspired: row.is_inspired === true,
@@ -214,6 +225,35 @@ function priceHTML(p) {
     ? `<span class="price-old">${p.regularPrice}</span><span class="price-now">${p.price}</span>`
     : p.price;
 }
+
+/* ─── Flash sale countdowns ─── */
+// "2d 4h", "3h 12m", "8m" — time left until `iso`. Empty once it has passed.
+function timeLeftText(iso, withSeconds = false) {
+  const ms = Date.parse(iso) - Date.now();
+  if (!(ms > 0)) return '';
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  if (withSeconds) return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m ${s % 60}s` : `${m}m ${s % 60}s`;
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m}m`;
+  return `${Math.max(1, m)}m`;
+}
+// Small "Ends in 3h 12m" tag for a perfume in a flash sale (kept up to date by the ticker below).
+function saleTimerHTML(p, cls = 'sale-timer') {
+  if (!p.onSale || !p.saleEndsAt) return '';
+  return `<span class="${cls}" data-ends="${p.saleEndsAt}">⏱ Ends in ${timeLeftText(p.saleEndsAt)}</span>`;
+}
+// One ticker for the whole page: updates every countdown; when one runs out, reloads the
+// catalog so the perfume shows its usual price again.
+setInterval(() => {
+  let expired = false;
+  document.querySelectorAll('[data-ends]').forEach(el => {
+    const left = timeLeftText(el.dataset.ends, el.dataset.seconds === '1');
+    if (left) el.textContent = (el.dataset.prefix || '⏱ Ends in ') + left;
+    else { el.remove(); expired = true; }
+  });
+  // (initProducts re-renders the page through its catalog:updated event.)
+  if (expired && !location.pathname.includes('/admin/')) initProducts(true).catch(() => {});
+}, 1000);
 function getProductsByGender(gender) {
   return Object.values(PRODUCTS).filter(p => p.gender?.toLowerCase() === gender.toLowerCase());
 }

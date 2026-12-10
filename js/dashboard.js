@@ -237,7 +237,7 @@ function openProductForm(existingId) {
       document.getElementById('fpShortDesc').value = p.shortDesc || '';
       document.getElementById('fpFullDesc').value = p.fullDesc || '';
       document.getElementById('fpNotes').value = (p.notes || []).join(', ');
-      document.getElementById('fpBadge').value = p.badge || '';
+      document.getElementById('fpBadge').value = p.manualBadge || '';
       document.getElementById('fpStock').value = p.stock === false ? 'false' : p.lowStock ? 'low' : 'true';
       document.getElementById('fpFeatured').value = p.isFeatured ? 'true' : 'false';
       document.getElementById('fpInspired').value = p.isInspired ? 'true' : 'false';
@@ -739,9 +739,9 @@ function renderSignatureScentRows(prods) {
       <td style="font-size:.78rem">${getBrandEmoji(p.brand)} ${esc(getBrandName(p.brand))}</td>
       <td>
         <select style="font-family:var(--sans);font-size:.72rem;padding:.4rem .6rem;border:1px solid rgba(22,56,70,.18);background:var(--white);color:var(--navy);outline:none;cursor:pointer" onchange="setSignatureScentBadge('${p.id}',this.value)">
-          <option value="" ${!p.badge ? 'selected' : ''}>None</option>
-          <option value="Bestseller" ${p.badge === 'Bestseller' ? 'selected' : ''}>Bestseller</option>
-          <option value="New Arrival" ${p.badge === 'New Arrival' ? 'selected' : ''}>New Arrival</option>
+          <option value="" ${!p.manualBadge ? 'selected' : ''}>None</option>
+          <option value="Bestseller" ${p.manualBadge === 'Bestseller' ? 'selected' : ''}>Bestseller</option>
+          <option value="New Arrival" ${p.manualBadge === 'New Arrival' ? 'selected' : ''}>New Arrival</option>
         </select>
       </td>
       <td>
@@ -1334,6 +1334,14 @@ function renderSiteSettings() {
       <div class="form-group"><label class="form-label" for="ssReturnDays">Return window (days after delivery) — 0 turns off online return requests</label>
         <input class="form-input" id="ssReturnDays" type="number" min="0" max="90" step="1" value="${s.return_days == null ? 7 : Number(s.return_days)}"/></div>
     </div>
+    <div class="dash-form-section" style="margin-top:2rem">
+      <h3 style="font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:.4rem">Badges</h3>
+      <p style="font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-bottom:1.1rem">With automatic badges on, <b>Bestseller</b> goes to the 10 perfumes that sold the most in the last 90 days (cancelled and returned orders don't count), and <b>New Arrival</b> to perfumes added in the last 30 days. Until at least 3 perfumes have sold twice, your own Bestseller badges are kept. They also drive the home page "Best Sellers &amp; New Arrivals" section and the "Best Sellers" sort.</p>
+      <label style="display:flex;gap:.6rem;align-items:center;font-family:var(--sans);font-size:.85rem;color:var(--navy);cursor:pointer">
+        <input type="checkbox" id="ssAutoBadges" ${s.auto_badges === false ? '' : 'checked'} style="width:16px;height:16px;accent-color:var(--gold)"/>
+        Set Bestseller and New Arrival badges automatically
+      </label>
+    </div>
     <div id="ssgError" style="color:var(--danger);font-family:var(--sans);font-size:.78rem;display:none;margin-bottom:1rem"></div>
     <div class="profile-actions">
       <button class="btn btn-gold" id="ssgSaveBtn" onclick="saveSiteSettingsForm()">Save Changes</button>
@@ -1362,6 +1370,7 @@ async function saveSiteSettingsForm() {
   if (!Number.isInteger(days) || days < 0 || days > 90) { errEl.textContent = 'Return window must be a whole number of days, 0–90.'; errEl.style.display = 'block'; return; }
   payload.gift_wrap_cents = Math.round(wrap * 100);
   payload.return_days = days;
+  payload.auto_badges = document.getElementById('ssAutoBadges').checked;
 
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
@@ -1385,7 +1394,7 @@ async function saveSiteSettingsForm() {
 /* ── VIEW ROUTER ── */
 let currentView = 'overview';
 let viewToken = 0; // bumped on every switchView call; a stale (superseded) call's render is dropped
-const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', seasons: 'Perfume Seasons', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
+const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', seasons: 'Perfume Seasons', sales: 'Sales & Bundles', marketing: 'Email Campaigns', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
 async function switchView(view) {
   const myToken = ++viewToken;
   currentView = view;
@@ -1406,6 +1415,7 @@ async function switchView(view) {
   else if (view === 'signatureScents') { await loadProductsData(); if (myToken !== viewToken) return; renderSignatureScents(); }
   else if (view === 'seasons') { await Promise.all([loadProductsData(), loadSeasonSuggestions()]); if (myToken !== viewToken) return; renderSeasonsView(); }
   else if (view === 'sales') { await loadProductsData(); if (myToken !== viewToken) return; await renderSalesView(); }
+  else if (view === 'marketing') { await loadProductsData(); if (myToken !== viewToken) return; await renderMarketingView(); }
   else if (view === 'reviews') { await loadReviewsData(); if (myToken !== viewToken) return; renderReviews(); }
   else if (view === 'messages') { await loadMessagesData(); if (myToken !== viewToken) return; renderMessages(); }
   else if (view === 'profile') { renderProfile(); }

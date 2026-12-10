@@ -82,6 +82,7 @@
           <label class="track-field">Phone (optional)<input name="phone" type="tel" autocomplete="tel" placeholder="+961 70 123 456" /></label>
           <label class="track-field">Password<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
           <p class="track-hint">At least 8 characters. We'll use your details to fill in checkout for you.</p>
+          <label class="account-check"><input type="checkbox" name="offers" /> <span>Email me about new arrivals and offers. You can unsubscribe any time.</span></label>
           <button type="submit" class="btn btn-gold">Create account</button>
           ${errorP()}
         </form>`;
@@ -90,7 +91,7 @@
         if (!name) return 'Please enter your name.';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return 'Enter a valid email address.';
         if (f.password.value.length < 8) return 'Password must be at least 8 characters.';
-        const r = await customerRegister({ name, email: em, phone: f.phone.value.trim(), password: f.password.value });
+        const r = await customerRegister({ name, email: em, phone: f.phone.value.trim(), password: f.password.value, marketing_opt_in: f.offers.checked });
         if (!r.ok) return r.error;
         afterSignIn(`Welcome, ${name.split(/\s+/)[0]}! Your account is ready.`);
       });
@@ -329,7 +330,15 @@
       ${saved.length
         ? `<div class="account-mini-grid">${saved.map(p => miniCardHTML(p)).join('')}</div>`
         : `<div class="account-empty"><p>Nothing saved yet. Tap the ♥ on any perfume to keep it here — it's saved to your account, so you'll see it on every device.</p></div>`}
-      ${recent.length ? `<h2 class="account-h2">Recently viewed</h2><div class="account-mini-grid">${recent.map(p => miniCardHTML(p)).join('')}</div>` : ''}`;
+      ${recent.length ? `<h2 class="account-h2">Recently viewed</h2><div class="account-mini-grid">${recent.map(p => miniCardHTML(p)).join('')}</div>` : ''}
+      <div id="accountForYou"></div>`;
+    // "Picked for you" — from your orders, saved and viewed perfumes (js/engagement.js).
+    if (typeof getPicksForYou === 'function') {
+      getPicksForYou(8).then(({ picks }) => {
+        const box = $('accountForYou');
+        if (box && picks.length) box.innerHTML = `<h2 class="account-h2">Picked for you</h2><div class="account-mini-grid">${picks.map(r => miniCardHTML(r.p, r.why)).join('')}</div>`;
+      });
+    }
   }
 
   /* Account details */
@@ -345,6 +354,14 @@
         <label class="track-field">Phone<input name="phone" type="tel" autocomplete="tel" placeholder="+961 70 123 456" value="${v(c.phone)}" /></label>
         <label class="track-field">Delivery address<textarea name="address" autocomplete="street-address" maxlength="500" rows="3">${escapeHtml(c.address || '')}</textarea></label>
         <button type="submit" class="btn btn-gold">Save details</button>
+        ${errorP()}
+      </form>
+
+      <form class="track-form account-form" id="offersForm" novalidate>
+        <h2 class="account-h2">Emails from us</h2>
+        <label class="account-check"><input type="checkbox" name="offers" ${c.marketing_opt_in ? 'checked' : ''} /> <span>Email me about new arrivals, flash sales and offers.</span></label>
+        <p class="track-hint">Order updates are always sent, whatever you choose here.</p>
+        <button type="submit" class="btn btn-outline">Save choice</button>
         ${errorP()}
       </form>
 
@@ -377,6 +394,12 @@
       setCustomer(r.data.user, r.data.token);
       showToast('Details saved ✓', 'success');
       renderAccount();
+    });
+    bindForm($('offersForm'), async f => {
+      const r = await customerApi('PUT', '/auth/me', { marketing_opt_in: f.offers.checked });
+      if (!r.ok) return r.error;
+      setCustomer({ ...getCustomer(), ...r.data.user }, r.data.token);
+      showToast(f.offers.checked ? "You'll get our offers by email ✓" : 'No more offer emails ✓', 'success');
     });
     bindForm($('passwordForm'), async f => {
       if (f.pw.value.length < 8) return 'New password must be at least 8 characters.';
