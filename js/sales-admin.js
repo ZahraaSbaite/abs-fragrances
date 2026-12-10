@@ -37,7 +37,8 @@
   document.head.appendChild(st);
 })();
 
-const SL = { search: '', filter: '', draft: {}, bundles: [], form: null };
+const SL = { search: '', filter: '', draft: {}, bundles: [], form: null,
+  bulk: { percent: '', scope: '', round: 'cent', includeSale: true, preview: null, last: null, busy: false } };
 
 function slToken() { return { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }; }
 function slCents(v) { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 100) : null; }
@@ -50,6 +51,8 @@ async function renderSalesView() {
     SL.draft[p.id] = { on: p.onSale, value: p.onSale ? (p.saleCents / 100).toFixed(2) : '' };
   });
   SL.form = null;
+  SL.bulk.preview = null;
+  slLoadLastPriceChange();
   try {
     const r = await fetch(`${API_BASE}/bundles/all`, { headers: slToken() });
     const d = await r.json();
@@ -60,6 +63,7 @@ async function renderSalesView() {
 
 function slRender() {
   document.getElementById('dashContent').innerHTML = `
+    <div class="sl-card" id="slBulk">${slBulkHTML()}</div>
     <div class="sl-card" id="slSales">
       <div class="sl-head">
         <div>
@@ -355,4 +359,132 @@ async function slDeleteBundle(id) {
     showToast('Bundle deleted');
     slBundleRows();
   } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+}
+
+
+/* ── Change all prices (raise or lower many regular prices by a percentage) ──
+   Preview first, then apply. Every change is logged on the server so the last one can be undone. */
+function slBulkScopes() {
+  const brands = Object.values(BRANDS || {}).sort((a, b) => a.name.localeCompare(b.name));
+  return [['', 'All perfumes'], ['g:Men', "Men's perfumes"], ['g:Women', "Women's perfumes"], ['g:Unisex', 'Unisex perfumes'], ['g:Musk', 'Musk']]
+    .concat(brands.map(b => ['b:' + b.id, 'Brand: ' + b.name]));
+}
+function slBulkHTML() {
+  const B = SL.bulk;
+  const pv = B.preview;
+  const money = c => formatPrice(c);
+  const pct = Number(B.percent);
+  return `
+    <div class="sl-head">
+      <div>
+        <h3>Change all prices</h3>
+        <div class="sl-sub">Raise (or lower) regular prices by a percentage — e.g. <strong>10</strong> raises every price by 10%, <strong>-5</strong> lowers it by 5%. You'll see every new price before anything is saved, and you can undo the last change.</div>
+      </div>
+    </div>
+    <div class="sl-bar">
+      <label class="sl-sub" style="display:flex;align-items:center;gap:.4rem">Change by
+        <input class="sl-price" id="slBulkPct" type="number" step="0.5" min="-50" max="200" placeholder="+10" value="${esc(B.percent)}" oninput="slBulkPctInput(this.value)" style="width:80px"/> %</label>
+      <select class="sl-search" style="max-width:220px" onchange="SL.bulk.scope=this.value;SL.bulk.preview=null;slBulkRefresh()">
+        ${slBulkScopes().map(([v, l]) => `<option value="${esc(v)}" ${B.scope === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+      </select>
+      <select class="sl-search" style="max-width:190px" onchange="SL.bulk.round=this.value;SL.bulk.preview=null;slBulkRefresh()">
+        ${[['cent', 'Exact (to the cent)'], ['half', 'Round to $0.50'], ['dollar', 'Round to $1']].map(([v, l]) => `<option value="${v}" ${B.round === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <label class="sl-sub" style="display:flex;align-items:center;gap:.4rem;cursor:pointer"><input type="checkbox" ${B.includeSale ? 'checked' : ''} onchange="SL.bulk.includeSale=this.checked;SL.bulk.preview=null;slBulkRefresh()"/> Also change sale prices (keeps the same discount)</label>
+      <button class="btn btn-outline btn-sm" onclick="slBulkPreview()" ${B.busy ? 'disabled' : ''}>Preview</button>
+    </div>
+    ${pv ? `
+      <div style="padding:0 1.3rem 1.2rem">
+        <div class="sl-sub" style="margin-bottom:.6rem;color:var(--navy)"><strong>${pv.count}</strong> of ${pv.matched} perfume${pv.matched === 1 ? '' : 's'} will change by ${pct > 0 ? '+' : ''}${pct}%.</div>
+        ${pv.count ? `
+        <div class="sl-scroll" style="max-height:260px">
+          <table class="data-table"><thead><tr><th>Perfume</th><th>Price now</th><th>New price</th><th>Sale now</th><th>New sale</th></tr></thead>
+          <tbody>${pv.changes.map(c => `<tr>
+            <td>${esc(c.name)}</td><td>${money(c.old_price_cents)}</td><td><strong>${money(c.new_price_cents)}</strong></td>
+            <td>${c.old_sale_cents == null ? '—' : money(c.old_sale_cents)}</td>
+            <td>${c.new_sale_cents == null ? (c.old_sale_cents != null ? '<span style="color:var(--danger)">sale ends</span>' : '—') : money(c.new_sale_cents)}</td></tr>`).join('')}</tbody></table>
+        </div>
+        <div style="display:flex;gap:.6rem;margin-top:.9rem;flex-wrap:wrap">
+          <button class="btn btn-gold btn-sm" onclick="slBulkApply()" ${B.busy ? 'disabled' : ''}>Apply to ${pv.count} perfume${pv.count === 1 ? '' : 's'}</button>
+          <button class="btn btn-outline btn-sm" onclick="SL.bulk.preview=null;slBulkRefresh()">Cancel</button>
+        </div>` : ''}
+      </div>` : ''}
+    ${B.last ? `
+      <div class="sl-bar" style="border-top:1px solid rgba(22,56,70,.08)">
+        <span class="sl-sub">Last change: <strong>${Number(B.last.percent) > 0 ? '+' : ''}${Number(B.last.percent)}%</strong> on ${B.last.count} perfume${B.last.count === 1 ? '' : 's'}, ${new Date(B.last.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+        <button class="btn btn-outline btn-sm" onclick="slBulkUndo()" ${B.busy ? 'disabled' : ''}>Undo this change</button>
+      </div>` : ''}`;
+}
+function slBulkRefresh(keepFocus) {
+  const box = document.getElementById('slBulk');
+  if (!box) return;
+  box.innerHTML = slBulkHTML();
+  if (keepFocus) { const i = document.getElementById('slBulkPct'); if (i) i.focus(); }
+}
+// Typing the percentage only updates the value; the card is redrawn just once, to hide an
+// old preview (redrawing on every key would lose what is being typed).
+function slBulkPctInput(v) {
+  SL.bulk.percent = v;
+  if (SL.bulk.preview) { SL.bulk.preview = null; slBulkRefresh(true); }
+}
+function slBulkBody(dryRun) {
+  const B = SL.bulk;
+  const body = { percent: Number(B.percent), round: B.round, include_sale: B.includeSale, dry_run: dryRun };
+  if (B.scope.startsWith('g:')) body.gender = B.scope.slice(2);
+  if (B.scope.startsWith('b:')) body.brand_id = B.scope.slice(2);
+  return body;
+}
+async function slBulkPreview() {
+  const pct = Number(SL.bulk.percent);
+  if (!Number.isFinite(pct) || pct === 0 || pct < -50 || pct > 200) { showToast('Enter a percentage between -50 and 200, e.g. 10', 'error'); return; }
+  SL.bulk.busy = true; slBulkRefresh();
+  try {
+    const r = await fetch(`${API_BASE}/products/bulk-price`, { method: 'POST', headers: slToken(), body: JSON.stringify(slBulkBody(true)) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Preview failed');
+    SL.bulk.preview = d;
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+  SL.bulk.busy = false; slBulkRefresh();
+}
+async function slBulkApply() {
+  const pv = SL.bulk.preview;
+  if (!pv || !pv.count) return;
+  const pct = Number(SL.bulk.percent);
+  if (!confirm(`Change ${pv.count} price${pv.count === 1 ? '' : 's'} by ${pct > 0 ? '+' : ''}${pct}%? You can undo this afterwards.`)) return;
+  SL.bulk.busy = true; slBulkRefresh();
+  try {
+    const r = await fetch(`${API_BASE}/products/bulk-price`, { method: 'POST', headers: slToken(), body: JSON.stringify(slBulkBody(false)) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Could not change the prices');
+    showToast(`Prices changed for ${d.count} perfume${d.count === 1 ? '' : 's'} ✓`, 'success');
+    SL.bulk.percent = ''; SL.bulk.preview = null; SL.bulk.busy = false;
+    await loadProductsData();
+    await renderSalesView();
+    return;
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+  SL.bulk.busy = false; slBulkRefresh();
+}
+async function slLoadLastPriceChange() {
+  try {
+    const r = await fetch(`${API_BASE}/products/bulk-price/last`, { headers: slToken(), cache: 'no-store' });
+    const d = await r.json();
+    SL.bulk.last = r.ok ? d.last : null;
+  } catch { SL.bulk.last = null; }
+  slBulkRefresh();
+}
+async function slBulkUndo() {
+  const L = SL.bulk.last;
+  if (!L || !confirm(`Undo the ${Number(L.percent) > 0 ? '+' : ''}${Number(L.percent)}% change and put the old prices back?`)) return;
+  SL.bulk.busy = true; slBulkRefresh();
+  try {
+    const r = await fetch(`${API_BASE}/products/bulk-price/undo`, { method: 'POST', headers: slToken() });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Undo failed');
+    showToast(d.skipped ? `${d.restored} prices restored; ${d.skipped} skipped because they were edited since` : `${d.restored} prices restored ✓`, d.skipped ? '' : 'success');
+    SL.bulk.busy = false;
+    await loadProductsData();
+    await renderSalesView();
+    return;
+  } catch (err) { showToast(err.message || 'Could not reach the server.', 'error'); }
+  SL.bulk.busy = false; slBulkRefresh();
 }

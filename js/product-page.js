@@ -152,7 +152,7 @@
           <h1 class="pdp-name">${escapeHtml(p.name)}</h1>
           ${p.isInspired ? `<span class="inspired-tag">✦ Inspired By ${p.inspiredBy ? escapeHtml(p.inspiredBy) + ' — not the original' : '— not the original brand-name fragrance'}</span>` : ''}
           <div class="pdp-price">${priceHTML(p)}</div>
-          <div class="pdp-stock ${p.stock === false ? 'out' : 'in'}">${p.stock === false ? 'Out of stock' : 'In stock — ready to deliver'}</div>
+          <div class="pdp-stock ${p.stock === false ? 'out' : p.lowStock ? 'low' : 'in'}">${p.stock === false ? 'Out of stock' : p.lowStock ? 'Only a few left — order soon' : 'In stock — ready to deliver'}</div>
           ${p.fullDesc || p.shortDesc ? `<p class="pdp-desc">${escapeHtml(p.fullDesc || p.shortDesc)}</p>` : ''}
           ${p.notes && p.notes.length ? `<div class="modal-notes-label">Fragrance notes</div>
             <div class="modal-notes">${p.notes.map(n => `<a class="note-chip" href="all-perfumes.html?note=${encodeURIComponent(n)}">${escapeHtml(n)}</a>`).join('')}</div>` : ''}

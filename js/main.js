@@ -341,6 +341,7 @@ function productCardHTML(p, why = '') {
       <div class="catalog-card-img ${genderBgClass(p.gender)}">
         ${p.onSale ? `<div class="product-badge badge-sale">Sale</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${p.badge}</div>` : '')}
         ${typeof wishHeartHTML === 'function' ? wishHeartHTML(p.id) : ''}
+        ${p.lowStock ? '<span class="low-stock-flag">Few left</span>' : ''}
         ${visual}
       </div>
       <div class="catalog-card-body">
@@ -390,6 +391,7 @@ function openProductModal(productId) {
       ${p.badge ? `<span class="badge ${p.badgeClass || 'badge-muted'}">${p.badge}</span>` : ''}
       <span style="font-family:var(--sans);font-size:.65rem;padding:.25rem .65rem;background:rgba(22,56,70,.06);color:var(--muted)">${p.intensity || 'Moderate'}</span>
     </div>
+    ${p.lowStock ? '<div class="low-stock-note">Only a few left — order soon</div>' : ''}
     <div class="modal-desc">${escapeHtml(p.fullDesc || p.shortDesc || '')}</div>
     <div class="modal-notes-label">Fragrance Notes</div>
     <div class="modal-notes">${(p.notes || []).map(n => `<span class="note-chip">${escapeHtml(n)}</span>`).join('')}</div>
@@ -542,6 +544,9 @@ document.addEventListener('DOMContentLoaded', () => {
   mobileNav?.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMobileNav));
   document.getElementById('mobileNavClose')?.addEventListener('click', closeMobileNav);
   mobileNavBg?.addEventListener('click', closeMobileNav);
+  // Window made wide again (full header back) → don't leave the ☰ menu hanging open.
+  const wideHeader = window.matchMedia('(min-width: 1181px)');
+  wideHeader.addEventListener?.('change', e => { if (e.matches) closeMobileNav(); });
   document.getElementById('mobileNavSearchForm')?.addEventListener('submit', e => {
     e.preventDefault();
     const q = document.getElementById('mobileNavSearchInput')?.value.trim();

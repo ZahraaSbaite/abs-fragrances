@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, requireSchema } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { productCols, withImageUrls } = require('../imageUrls');
+const { notifyChanges } = require('../notify');
 
 const router = express.Router();
 
@@ -29,6 +30,7 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'items must be a non-empty array' });
   }
   const client = await pool.connect();
+  const changes = []; // before/after per perfume, for "now on sale" notifications after COMMIT
   try {
     await client.query('BEGIN');
     for (const { product_id, sale_price_cents } of items) {
@@ -38,17 +40,22 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
         return res.status(400).json({ error: `Invalid sale price for ${product_id}` });
       }
       const r = await client.query(
-        `UPDATE products SET sale_price_cents = $1
+        `WITH old AS (SELECT sale_price_cents FROM products WHERE id = $2)
+         UPDATE products SET sale_price_cents = $1
          WHERE id = $2 AND ($1::int IS NULL OR $1::int < price_cents)
-         RETURNING id`,
+         RETURNING id, in_stock, low_stock, price_cents, sale_price_cents, (SELECT sale_price_cents FROM old) AS was_sale`,
         [cents, product_id]
       );
+      if (r.rows[0]) changes.push(r.rows[0]);
       if (!r.rows[0]) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Sale price must be lower than the regular price (${product_id})` });
       }
     }
     await client.query('COMMIT');
+    for (const x of changes) {
+      notifyChanges(x.id, { ...x, sale_price_cents: x.was_sale }, x);
+    }
     res.json({ updated: items.length });
   } catch (err) {
     await client.query('ROLLBACK');

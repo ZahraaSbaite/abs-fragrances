@@ -875,3 +875,49 @@ a.catalog-card-name:hover { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   .quiz-progress span, .discover-tile, .quiz-option { transition: none; }
 }
+
+/* ─── HEADER FIT ON LAPTOP / TABLET WIDTHS ───
+   The full header (6 links + search + account, saved, cart, dark mode) needs ~1200px.
+   Below that the links move into the ☰ menu, so the icons are never pushed off-screen
+   when a laptop window is made narrower. (!important: some pages set the nav inline.) */
+@media (max-width: 1320px) {
+  .navbar { gap: 1.4rem !important; }
+  .navbar, .navbar.scrolled { padding-left: 2.5rem; padding-right: 2.5rem; }
+  .nav-links-full { gap: 1.3rem !important; }
+  .navbar .nav-right { gap: .95rem; }
+  .navbar .search-bar { width: 180px; }
+  .navbar .search-bar:focus { width: 220px; }
+}
+@media (max-width: 1180px) {
+  .nav-links-full { display: none !important; }
+  .navbar .hamburger { display: flex !important; margin-left: 0; }
+  .navbar .nav-right { margin-left: auto; }
+}
+@media (max-width: 420px) {
+  .navbar, .navbar.scrolled { padding: .9rem 1rem !important; gap: .6rem !important; }
+  .navbar .nav-logo { font-size: 1.05rem !important; }
+  .navbar .nav-right { gap: .75rem; }
+  .navbar .theme-toggle { padding: .2rem; margin-right: 0 !important; }
+  .navbar .nav-cart svg { width: 20px; height: 20px; }
+}
+
+/* ─── "Only a few left" ─── */
+.pdp-stock.low { color: #b26a00; }
+.low-stock-note { font-family: var(--sans); font-size: .78rem; color: #b26a00; margin: .2rem 0 .8rem; }
+.low-stock-flag {
+  position: absolute; left: .7rem; bottom: .7rem; z-index: 2;
+  font-family: var(--sans); font-size: .58rem; letter-spacing: .12em; text-transform: uppercase;
+  background: #b26a00; color: #fff; padding: .25rem .55rem;
+}
+/* Unread-notification count on the account icon (reuses the cart badge look) */
+.nav-account-link { position: relative; }
+.notif-badge { background: var(--danger) !important; }
+/* My Account → Notifications */
+.notif-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.notif-item { display: flex; align-items: center; gap: 1rem; background: var(--white); box-shadow: var(--shadow-sm); padding: 1rem 1.2rem; border-left: 3px solid transparent; }
+.notif-item.unread { border-left-color: var(--gold); }
+.notif-icon { font-size: 1.3rem; flex: 0 0 auto; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-msg { font-family: var(--sans); font-size: .88rem; color: var(--ink); line-height: 1.5; margin-bottom: .15rem; }
+.notif-item .btn { flex: 0 0 auto; }
+@media (max-width: 480px) { .notif-item { flex-wrap: wrap; } .notif-item .btn { margin-left: 2.3rem; } }

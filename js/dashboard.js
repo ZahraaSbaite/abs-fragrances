@@ -238,7 +238,7 @@ function openProductForm(existingId) {
       document.getElementById('fpFullDesc').value = p.fullDesc || '';
       document.getElementById('fpNotes').value = (p.notes || []).join(', ');
       document.getElementById('fpBadge').value = p.badge || '';
-      document.getElementById('fpStock').value = p.stock === false ? 'false' : 'true';
+      document.getElementById('fpStock').value = p.stock === false ? 'false' : p.lowStock ? 'low' : 'true';
       document.getElementById('fpFeatured').value = p.isFeatured ? 'true' : 'false';
       document.getElementById('fpInspired').value = p.isInspired ? 'true' : 'false';
       document.getElementById('fpInspiredBy').value = p.inspiredBy || '';
@@ -276,7 +276,9 @@ async function saveProductForm() {
   const fullDesc = document.getElementById('fpFullDesc').value.trim();
   const notes = document.getElementById('fpNotes').value.split(',').map(n => n.trim()).filter(Boolean);
   const badge = document.getElementById('fpBadge').value;
-  const stock = document.getElementById('fpStock').value === 'true';
+  const stockVal = document.getElementById('fpStock').value;
+  const stock = stockVal !== 'false';
+  const lowStock = stockVal === 'low';
   const featured = document.getElementById('fpFeatured').value === 'true';
   const inspired = document.getElementById('fpInspired').value === 'true';
   const inspiredBy = document.getElementById('fpInspiredBy').value.trim();
@@ -295,7 +297,7 @@ async function saveProductForm() {
     name, brand_id: brand, gender, intensity,
     short_desc: shortDesc, full_desc: fullDesc || shortDesc,
     notes, badge, badge_class: badgeClass,
-    in_stock: stock, image_url: photo || null, is_featured: featured, is_inspired: inspired, inspired_by: inspired ? inspiredBy : '',
+    in_stock: stock, low_stock: lowStock, image_url: photo || null, is_featured: featured, is_inspired: inspired, inspired_by: inspired ? inspiredBy : '',
     family: family || null, occasions: checked('#fpOccasions'), seasons: checked('#fpSeasons'),
     price_cents: Math.round(parseFloat(priceStr) * 100),
   };
@@ -526,7 +528,7 @@ function renderProdRows(prods) {
   return prods.map(p => {
     const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
     const fallback = `<span style="${p.image ? 'display:none;' : ''}width:100%;height:100%;align-items:center;justify-content:center;font-size:1.4rem;display:flex">${getBrandEmoji(p.brand)}</span>`;
-    const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>${restockWaiting[p.id] ? `<div style="font-family:var(--sans);font-size:.62rem;color:var(--gold);margin-top:.3rem" title="They get an email automatically when you set this perfume back to In Stock">🔔 ${restockWaiting[p.id]} waiting</div>` : ''}`;
+    const stockBadge = p.stock !== false ? (p.lowStock ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(178,106,0,.12);color:#b26a00">Few left</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>`) : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>${restockWaiting[p.id] ? `<div style="font-family:var(--sans);font-size:.62rem;color:var(--gold);margin-top:.3rem" title="They get an email automatically when you set this perfume back to In Stock">🔔 ${restockWaiting[p.id]} waiting</div>` : ''}`;
     return `<tr data-name="${(p.name || '').toLowerCase()}" data-brand="${p.brand || ''}" data-gender="${p.gender || ''}">
       <td><div style="width:48px;height:56px;overflow:hidden;background:var(--bg)">${thumb}${fallback}</div></td>
       <td><div style="font-weight:400;font-size:.82rem;color:var(--navy);display:flex;align-items:center;gap:.4rem">${esc(p.name)}${p.isFeatured ? '<span title="Featured on homepage">⭐</span>' : ''}</div><div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.2rem">${p.badge ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;background:rgba(196,162,112,.15);color:var(--gold)">${esc(p.badge)}</span>` : ''}${p.isInspired ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;border:1px solid rgba(196,162,112,.4);color:var(--gold)">Inspired By</span>` : ''}</div></td>
