@@ -317,7 +317,7 @@ function anClients(d) {
 }
 
 function anPipeline(d) {
-  const order = ['Pending', 'Pending Payment', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
+  const order = ['Pending', 'Pending Payment', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'];
   const by = Object.fromEntries(d.statuses.map(s => [s.status, s.count]));
   const avg = d.delivery.avg_hours;
   const avgText = avg == null ? 'no delivered orders in this period' : avg < 48 ? `${Math.round(avg)} hours` : `${(avg / 24).toFixed(1)} days`;

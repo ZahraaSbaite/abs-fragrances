@@ -376,7 +376,7 @@
     <ul class="nav-links-full" id="navLinks">
       <li><a href="index.html" class="active">Home</a></li>
       <li><a href="about.html">About Us</a></li>
-      <li><a href="all-perfumes.html">All Perfumes</a></li>
+      <li><a href="all-perfumes.html">All Perfumes</a></li><li><a href="discover.html">Discover</a></li>
       <li><a href="categories.html">Categories</a></li>
       <li><a href="contact.html">Contact Us</a></li>
     </ul>
@@ -390,6 +390,12 @@
         <input class="search-bar" id="navSearch" placeholder="Search perfumes…" autocomplete="off" />
         <div class="search-dropdown" id="searchDropdown"></div>
       </div>
+      <a class="nav-cart nav-account-link" href="account.html" data-account-link title="Sign in / My account" aria-label="Sign in / My account">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      </a>
       <a class="nav-cart nav-wish" href="all-perfumes.html?saved=1" title="Saved perfumes" aria-label="Saved perfumes">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -418,9 +424,9 @@
     </form>
     <a href="index.html">Home</a>
     <a href="about.html">About Us</a>
-    <a href="all-perfumes.html">All Perfumes</a>
+    <a href="all-perfumes.html">All Perfumes</a><a href="discover.html">Discover</a>
     <a href="categories.html">Categories</a>
-    <a href="contact.html">Contact Us</a><a href="track-order.html">Track My Order</a>
+    <a href="contact.html">Contact Us</a><a href="track-order.html">Track My Order</a><a href="account.html" data-account-label>Sign In / My Account</a>
 <a href="https://wa.me/96178901234" data-wa-link>WhatsApp Order</a>
   </div>
 
@@ -560,6 +566,34 @@
     </div>
     <div style="text-align:center;margin-top:2rem">
       <a href="categories.html?gender=Musk" class="btn btn-gold" style="margin-right:1rem">🌸 Musk Collection</a>
+    </div>
+  </section>
+
+  <!-- FIND YOUR SCENT (discover.html) -->
+  <section class="discover-band" id="discover">
+    <div class="discover-band-inner">
+      <div class="section-eyebrow">Not sure where to start?</div>
+      <h2 class="section-title">Find Your <em>Signature Scent</em></h2>
+      <div class="discover-band-grid">
+        <a class="discover-tile" href="discover.html#quiz">
+          <span class="discover-tile-icon" aria-hidden="true">✨</span>
+          <span class="discover-tile-title">Take the scent quiz</span>
+          <span class="discover-tile-text">Seven quick questions about what you like. We'll pick five perfumes and tell you why.</span>
+          <span class="discover-tile-cta">Start the quiz →</span>
+        </a>
+        <a class="discover-tile" href="discover.html#match">
+          <span class="discover-tile-icon" aria-hidden="true">💛</span>
+          <span class="discover-tile-title">Match a perfume you love</span>
+          <span class="discover-tile-text">Tell us a perfume you already wear and we'll find the closest scents we carry.</span>
+          <span class="discover-tile-cta">Find a match →</span>
+        </a>
+        <a class="discover-tile" href="discover.html#gift">
+          <span class="discover-tile-icon" aria-hidden="true">🎁</span>
+          <span class="discover-tile-title">Gift finder</span>
+          <span class="discover-tile-text">Who it's for, their style and your budget — get gift ideas, gift sets and wrapping.</span>
+          <span class="discover-tile-cta">Find a gift →</span>
+        </a>
+      </div>
     </div>
   </section>
 
@@ -703,10 +737,10 @@
         <ul class="footer-links">
           <li><a href="index.html">Home</a></li>
           <li><a href="about.html">About Us</a></li>
-          <li><a href="all-perfumes.html">All Perfumes</a></li>
+          <li><a href="all-perfumes.html">All Perfumes</a></li><li><a href="discover.html">Discover</a></li>
           <li><a href="categories.html">Categories</a></li>
           <li><a href="contact.html">Contact Us</a></li>
-          <li><a href="track-order.html">Track My Order</a></li>
+          <li><a href="track-order.html">Track My Order</a></li><li><a href="account.html">My Account</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -738,7 +772,9 @@
   <script src="js/orders.js"></script>
   <script src="js/reviews.js"></script>
   <script src="js/main.js?v=20261207"></script>
+  <script src="js/scent-profile.js"></script>
   <script src="js/engagement.js?v=20261207"></script>
+  <script src="js/compare.js"></script>
 </body>
 
 </html>s

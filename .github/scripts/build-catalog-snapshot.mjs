@@ -32,7 +32,7 @@ await writeFile('data/catalog.json', JSON.stringify({ brands: [...brands].sort(b
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pages = [
   ['/', 'weekly', '1.0'], ['/all-perfumes.html', 'weekly', '0.9'], ['/categories.html', 'weekly', '0.8'],
-  ['/about.html', 'monthly', '0.6'], ['/contact.html', 'monthly', '0.6'], ['/track-order.html', 'yearly', '0.3'],
+  ['/about.html', 'monthly', '0.6'], ['/contact.html', 'monthly', '0.6'], ['/track-order.html', 'yearly', '0.3'], ['/discover.html', 'monthly', '0.7'],
   ...[...products].sort(byId).map(p => [`/perfume/${encodeURIComponent(p.id)}`, 'weekly', '0.7']),
 ];
 await writeFile('sitemap.xml',

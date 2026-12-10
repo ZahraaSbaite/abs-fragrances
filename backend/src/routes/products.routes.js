@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool, requireSchema } = require('../db');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, optionalAuth, requireAdmin } = require('../middleware/auth');
+const { notifyRestock } = require('../restockEmails');
 const { imageCols, productCols, withImageUrls, sendImage, isOwnImageLink } = require('../imageUrls');
 
 const router = express.Router();
@@ -162,6 +163,41 @@ router.get('/:id/image', async (req, res) => {
   }
 });
 
+// GET /api/products/restock/waiting — admin: how many people wait for each out-of-stock perfume.
+router.get('/restock/waiting', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT product_id, COUNT(*)::int AS waiting FROM restock_requests
+       WHERE notified_at IS NULL GROUP BY product_id`);
+    res.json({ waiting: Object.fromEntries(r.rows.map(x => [x.product_id, x.waiting])) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to load restock requests' });
+  }
+});
+
+// POST /api/products/:id/notify — "email me when it's back". body: { email }
+// A signed-in customer may omit the email; their account email is used.
+const NOTIFY_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+router.post('/:id/notify', optionalAuth, async (req, res) => {
+  const email = String(req.body.email || (req.user && req.user.email) || '').trim().toLowerCase();
+  if (!NOTIFY_EMAIL_RE.test(email) || email.length > 160) return res.status(400).json({ error: 'Enter a valid email address.' });
+  try {
+    const p = await pool.query('SELECT name, in_stock FROM products WHERE id = $1', [req.params.id]);
+    if (!p.rows[0]) return res.status(404).json({ error: 'Product not found' });
+    if (p.rows[0].in_stock) return res.status(409).json({ error: `${p.rows[0].name} is in stock — you can order it now.` });
+    await pool.query(
+      `INSERT INTO restock_requests (product_id, email, user_id) VALUES ($1, $2, $3)
+       ON CONFLICT (product_id, email) WHERE notified_at IS NULL DO NOTHING`,
+      [req.params.id, email, req.user ? req.user.id : null]
+    );
+    res.status(201).json({ ok: true, message: `We'll email ${email} when ${p.rows[0].name} is back.` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not save your request' });
+  }
+});
+
 // GET /api/products/:id
 router.get('/:id', async (req, res) => {
   try {
@@ -228,12 +264,17 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
 
   params.push(req.params.id);
   try {
+    // The old stock flag is read in the same statement, so "back in stock" is detected reliably.
     const result = await pool.query(
-      `UPDATE products SET ${updates.join(', ')} WHERE id = $${params.length} RETURNING id`,
+      `WITH old AS (SELECT in_stock FROM products WHERE id = $${params.length})
+       UPDATE products SET ${updates.join(', ')} WHERE id = $${params.length}
+       RETURNING id, in_stock, (SELECT in_stock FROM old) AS was_in_stock`,
       params
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Product not found' });
-    res.json({ product: { id: result.rows[0].id } });
+    const row = result.rows[0];
+    if (row.in_stock && row.was_in_stock === false) setImmediate(() => notifyRestock(row.id));
+    res.json({ product: { id: row.id } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to update product' });

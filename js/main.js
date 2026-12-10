@@ -328,7 +328,8 @@ function initReviewForm() {
 }
 
 /* ─── Product card HTML (reusable) ─── */
-function productCardHTML(p) {
+// `why`: optional "why we suggest it" line (recommendations).
+function productCardHTML(p, why = '') {
   const brandName = getBrandName(p.brand);
   const visual = productVisualHTML(
     p,
@@ -348,9 +349,11 @@ function productCardHTML(p) {
         <a class="catalog-card-name" href="${productUrl(p.id)}" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.stopPropagation()}else{event.preventDefault()}">${escapeHtml(p.name)}</a>
         <div class="catalog-card-gender">${p.gender} · ${p.intensity || 'Moderate'}</div>
         <div class="catalog-card-notes">${(p.notes || []).slice(0, 3).map(n => `<span class="catalog-note">${escapeHtml(n)}</span>`).join('')}</div>
+        ${why ? `<div class="card-why">${escapeHtml(why)}</div>` : ''}
         <div class="catalog-card-footer">
 <span class="product-price" style="font-family:var(--serif2);font-style:normal;color:var(--navy)">${priceHTML(p)}</span>
           <div style="display:flex;gap:.5rem">
+            ${typeof compareBtnHTML === 'function' ? compareBtnHTML(p.id, 'icon') : ''}
             <button class="btn-add-cart"${p.stock === false ? ' disabled' : ''} onclick="event.stopPropagation();addToCart('${p.id}')">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               ${p.stock === false ? 'Sold out' : 'Add'}
@@ -401,6 +404,8 @@ function openProductModal(productId) {
         WhatsApp Order
       </a>
     </div>
+    ${p.stock === false && typeof restockFormHTML === 'function' ? restockFormHTML(p) : ''}
+    ${typeof compareBtnHTML === 'function' ? `<div class="modal-compare">${compareBtnHTML(p.id)}</div>` : ''}
     <a class="modal-full-link" href="${productUrl(p.id)}">View full details, reviews &amp; delivery info →</a>
     ${typeof relatedProductsHTML === 'function' ? relatedProductsHTML(p.id) : ''}`;
   overlay.classList.add('open');
@@ -510,6 +515,14 @@ document.addEventListener('DOMContentLoaded', () => {
   renderBundles();
 
   if (typeof updateCartBadge === 'function') updateCartBadge();
+
+  // Coming back from "Sign in" in the checkout → reopen the cart so they can finish ordering.
+  try {
+    if (sessionStorage.getItem('abs_open_cart') && typeof toggleCart === 'function') {
+      sessionStorage.removeItem('abs_open_cart');
+      if (getCart().length) { toggleCart(); if (typeof renderCheckoutForm === 'function') renderCheckoutForm(); }
+    }
+  } catch { /* storage blocked */ }
 
   // Navbar scroll
   const nav = document.getElementById('navbar');

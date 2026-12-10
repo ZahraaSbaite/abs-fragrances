@@ -1,14 +1,18 @@
 const Orders = (() => {
-  async function placeGuestOrder({ customer_name, customer_phone, customer_email, customer_address, location_url, payment_method, note }) {
+  // Works as a guest. If a customer is signed in, their token is sent so the
+  // order also appears under My Account → Orders.
+  async function placeGuestOrder({ customer_name, customer_phone, customer_email, customer_address, location_url, payment_method, note, gift }) {
     const cart = getCart();
     if (!cart.length) throw new Error('Cart is empty');
+    const customer = typeof getCustomer === 'function' ? getCustomer() : null;
     const res = await fetch(`${API_BASE}/orders`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(customer ? { Authorization: `Bearer ${customer.token}` } : {}) },
       body: JSON.stringify({
         customer_name, customer_phone, customer_email: customer_email || '', customer_address,
         location_url: location_url || '', payment_method: payment_method || 'Cash on Delivery',
         note: note || '',
+        gift: gift || undefined,
         items: cart.filter(i => !i.bundle).map(i => ({ product_id: i.id, quantity: i.qty })),
         bundles: cart.filter(i => i.bundle).map(i => ({ bundle_id: i.id, quantity: i.qty })),
       }),
@@ -50,7 +54,7 @@ const Orders = (() => {
     return data.deleted;
   }
   function statusColor(status) {
-    return { Pending: '#e8b84b', Confirmed: '#2a7ae4', Shipped: '#7952b3', Delivered: '#28a745', Cancelled: '#dc3545' }[status] || '#888';
+    return { Pending: '#e8b84b', Confirmed: '#2a7ae4', Shipped: '#7952b3', Delivered: '#28a745', Cancelled: '#dc3545', 'Return Requested': '#e65100', Returned: '#6c757d' }[status] || '#888';
   }
   function formatDate(iso) {
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -69,12 +73,28 @@ function renderCheckoutForm() {
   if (!body) return;
   const footer = document.querySelector('.cart-footer');
   if (footer) footer.style.display = 'none';
+  const c = typeof getCustomer === 'function' ? getCustomer() : null;
+  const v = s => escapeAttr(s || '');
+  const wrapCents = Number(window.SITE_SETTINGS && window.SITE_SETTINGS.gift_wrap_cents) || 0;
   body.innerHTML = `
     <form id="checkoutForm" class="checkout-form">
-      <label>Full name<input type="text" name="customer_name" required></label>
-      <label>Phone number<input type="tel" name="customer_phone" required></label>
-      <label>Email address<input type="email" name="customer_email" required></label>
-      <label>Delivery address<textarea name="customer_address" required></textarea></label>
+      ${c
+        ? `<p class="checkout-account">Signed in as <strong>${escapeHtml(c.name || c.email)}</strong>. This order will appear in <a href="account.html#orders">My Account</a>.</p>`
+        : `<p class="checkout-account">Checking out as a guest. <a href="account.html?next=checkout">Sign in or create an account</a> to follow your orders in one place.</p>`}
+      <label>Full name<input type="text" name="customer_name" autocomplete="name" value="${v(c && c.name)}" required></label>
+      <label>Phone number<input type="tel" name="customer_phone" autocomplete="tel" value="${v(c && c.phone)}" required></label>
+      <label>Email address<input type="email" name="customer_email" autocomplete="email" value="${v(c && c.email)}" required></label>
+      <label>Delivery address<textarea name="customer_address" autocomplete="street-address" required>${escapeHtml((c && c.address) || '')}</textarea></label>
+      <div class="checkout-gift">
+        <label class="checkout-check"><input type="checkbox" name="is_gift" id="giftToggle"> This order is a gift</label>
+        <div class="checkout-gift-fields" id="giftFields" hidden>
+          <p class="checkout-gift-hint">If it goes straight to the person receiving it, put their address above and add their name and phone here.</p>
+          <label>Recipient name (optional)<input type="text" name="recipient_name" maxlength="80"></label>
+          <label>Recipient phone (optional)<input type="tel" name="recipient_phone" maxlength="30"></label>
+          <label>Gift message (optional)<textarea name="gift_message" maxlength="300" placeholder="We'll include it on a card"></textarea></label>
+          <label class="checkout-check"><input type="checkbox" name="gift_wrap"> Gift wrapping${wrapCents ? ` (+${formatPrice(wrapCents)})` : ' (free)'}</label>
+        </div>
+      </div>
       <div class="checkout-location">
         <button type="button" class="checkout-location-btn" id="shareLocationBtn" onclick="shareLocation()">📍 Share My Location (optional)</button>
         <span class="checkout-location-status" id="locationStatus"></span>
@@ -91,6 +111,9 @@ function renderCheckoutForm() {
       <button type="button" class="checkout-back-btn" onclick="renderCartDrawer()">← Back to cart</button>
     </form>`;
   document.getElementById('checkoutForm').addEventListener('submit', handleCheckoutSubmit);
+  document.getElementById('giftToggle').addEventListener('change', e => {
+    document.getElementById('giftFields').hidden = !e.target.checked;
+  });
 }
 function shareLocation() {
   const btn = document.getElementById('shareLocationBtn');
@@ -137,6 +160,12 @@ async function handleCheckoutSubmit(e) {
       location_url: form.location_url.value,
       payment_method: paymentMethod,
       note: form.note.value.trim(),
+      gift: form.is_gift.checked ? {
+        recipient_name: form.recipient_name.value.trim(),
+        recipient_phone: form.recipient_phone.value.trim(),
+        message: form.gift_message.value.trim(),
+        wrap: form.gift_wrap.checked,
+      } : null,
     });
     saveCart([]); // clear the local cart silently — the order is already recorded server-side
     // Pre-fills track-order.html on this device.
@@ -146,7 +175,9 @@ async function handleCheckoutSubmit(e) {
     } else {
       renderCartDrawer();
       closeCart();
-      showToast(`Order ${order.id} placed! Track it any time from "Track My Order" 🎉`, 'success');
+      showToast(order.linked_to_account
+        ? `Order ${order.id} placed! Follow it in My Account 🎉`
+        : `Order ${order.id} placed! Track it any time from "Track My Order" 🎉`, 'success');
     }
   } catch (err) {
     showToast(err.message || 'Failed to place order', 'error');

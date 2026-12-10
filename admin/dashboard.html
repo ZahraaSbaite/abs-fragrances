@@ -603,7 +603,11 @@
           <option value="Musky">Musky</option>
           <option value="Leather">Leather</option>
           <option value="Oud">Oud</option>
-        </select></div>
+        </select>
+        <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.45rem">
+          <button type="button" class="btn btn-outline btn-sm" onclick="suggestFamilyFromNotes()">Suggest from notes</button>
+          <span id="fpFamilyHint" style="font-family:var(--sans);font-size:.7rem;color:var(--muted)">Used by the scent quiz and "You may also like".</span>
+        </div></div>
       <div class="dash-form-grid">
         <div class="form-group"><span class="form-label">Best For (occasions)</span>
           <div class="fp-tags" id="fpOccasions">
@@ -854,6 +858,12 @@
             <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
           </svg>Signature Scents
         </button>
+        <button class="sidebar-link" data-view="seasons">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>Perfume Seasons
+        </button>
         <button class="sidebar-link" data-view="sales">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" />
@@ -942,7 +952,7 @@
           '<p style="padding:3rem;font-family:sans-serif;color:#c0392b">Could not reach the admin API. Is the backend running?</p>';
         return;
       }
-      for (const src of ['../js/products.js', '../js/orders.js', '../js/reviews.js', '../js/messages.js', '../js/sales-admin.js', '../js/analytics-admin.js', '../js/dashboard.js']) {
+      for (const src of ['../js/products.js', '../js/scent-profile.js', '../js/orders.js', '../js/reviews.js', '../js/messages.js', '../js/sales-admin.js', '../js/analytics-admin.js', '../js/dashboard.js']) {
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
           s.src = src + '?v=20261125a'; // version tag: forces browsers to fetch the latest files

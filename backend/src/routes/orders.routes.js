@@ -1,16 +1,22 @@
 const express = require('express');
-const { pool } = require('../db');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { pool, requireSchema } = require('../db');
+const { requireAuth, optionalAuth, requireAdmin } = require('../middleware/auth');
 const { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange } = require('../orderEmails');
 
 const router = express.Router();
+router.use(requireSchema); // gift / return columns are added on startup
 
 const DELIVERY_CENTS = 500;
+const ORDER_STATUSES = ['Pending', 'Pending Payment', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'];
+const text = (v, max) => { const s = typeof v === 'string' ? v.trim().slice(0, max) : ''; return s || null; };
 
-// POST /api/orders — guest checkout, no login required.
-// body: { customer_name, customer_phone, customer_email, customer_address, location_url?, payment_method?, note?, items: [{ product_id, quantity }] }
+// POST /api/orders — checkout. Works as a guest; when a customer is signed in
+// (Bearer token), the order is also linked to their account for "My Orders".
+// body: { customer_name, customer_phone, customer_email, customer_address, location_url?, payment_method?, note?,
+//         items: [{ product_id, quantity }], bundles?: [...],
+//         gift?: { recipient_name?, recipient_phone?, message?, wrap? } }
 // Prices are looked up server-side from the products table — never trust client-sent prices.
-router.post('/', async (req, res) => {
+router.post('/', optionalAuth, async (req, res) => {
   const {
     customer_name, customer_phone, customer_address, customer_email,
     location_url, payment_method, note, items: cartItems, bundles: cartBundles,
@@ -19,6 +25,13 @@ router.post('/', async (req, res) => {
   if (!customer_name || !customer_phone || !customer_email || !customer_address) {
     return res.status(400).json({ error: 'customer_name, customer_phone, customer_email, and customer_address are required' });
   }
+  const giftReq = req.body.gift && typeof req.body.gift === 'object' ? req.body.gift : null;
+  const gift = giftReq ? {
+    recipient_name: text(giftReq.recipient_name, 80),
+    recipient_phone: text(giftReq.recipient_phone, 30),
+    message: text(giftReq.message, 300),
+    wrap: giftReq.wrap === true,
+  } : null;
   if (!Array.isArray(cartItems) || (!cartItems.length && !bundleReqs.length)) {
     return res.status(400).json({ error: 'items must be a non-empty array of { product_id, quantity }' });
   }
@@ -62,20 +75,30 @@ router.post('/', async (req, res) => {
       items.push({ product_id: null, name: 'Bundle: ' + br.rows[0].name, price_cents: br.rows[0].price_cents, quantity: qty });
     }
 
+    // Gift wrapping fee comes from the store settings (0 = free), never from the client.
+    let gift_wrap_cents = 0;
+    if (gift && gift.wrap) {
+      const s = await client.query("SELECT gift_wrap_cents FROM site_settings WHERE id = 'main'");
+      gift_wrap_cents = Math.max(0, Number(s.rows[0]?.gift_wrap_cents) || 0);
+    }
     const subtotal_cents = items.reduce((sum, i) => sum + i.price_cents * i.quantity, 0);
-    const total_cents = subtotal_cents + DELIVERY_CENTS;
+    const total_cents = subtotal_cents + DELIVERY_CENTS + gift_wrap_cents;
     const orderId = 'ORD-' + Date.now();
     // Wish Money orders wait for the admin to manually confirm the payment
     // was received before they enter the normal fulfillment pipeline.
     const initialStatus = payment_method === 'Wish Money' ? 'Pending Payment' : 'Pending';
+    const userId = req.user ? req.user.id : null;
 
     await client.query(
       `INSERT INTO orders
-        (id, user_id, customer_name, customer_phone, customer_email, customer_address, location_url, payment_method, note, status, subtotal_cents, delivery_cents, total_cents)
-       VALUES ($1,NULL,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [orderId, customer_name, customer_phone, customer_email || null, customer_address,
+        (id, user_id, customer_name, customer_phone, customer_email, customer_address, location_url, payment_method, note, status,
+         subtotal_cents, delivery_cents, total_cents,
+         is_gift, gift_wrap, gift_message, recipient_name, recipient_phone, gift_wrap_cents)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      [orderId, userId, customer_name, customer_phone, customer_email || null, customer_address,
         location_url || null, payment_method || 'Cash on Delivery', note || null, initialStatus,
-        subtotal_cents, DELIVERY_CENTS, total_cents]
+        subtotal_cents, DELIVERY_CENTS, total_cents,
+        !!gift, !!(gift && gift.wrap), gift && gift.message, gift && gift.recipient_name, gift && gift.recipient_phone, gift_wrap_cents]
     );
 
     for (const item of items) {
@@ -91,7 +114,7 @@ router.post('/', async (req, res) => {
     // Emails go out after the response, so a slow/failed mail never delays or breaks checkout.
     setImmediate(() => { notifyAdminNewOrder(orderId); notifyCustomerOrderReceived(orderId); });
 
-    res.status(201).json({ order: { id: orderId, subtotal_cents, delivery_cents: DELIVERY_CENTS, total_cents, status: initialStatus, payment_method: payment_method || 'Cash on Delivery', items } });
+    res.status(201).json({ order: { id: orderId, subtotal_cents, delivery_cents: DELIVERY_CENTS, gift_wrap_cents, total_cents, status: initialStatus, payment_method: payment_method || 'Cash on Delivery', items, linked_to_account: !!userId } });
   } catch (err) {
     await client.query('ROLLBACK');
     console.error(err);
@@ -115,7 +138,7 @@ router.get('/track', async (req, res) => {
   }
   try {
     const o = await pool.query(
-      `SELECT id, status, payment_method, subtotal_cents, delivery_cents, total_cents, placed_at, updated_at, customer_phone
+      `SELECT id, status, payment_method, subtotal_cents, delivery_cents, gift_wrap_cents, total_cents, placed_at, updated_at, customer_phone
        FROM orders WHERE id = $1`, [id]);
     const order = o.rows[0];
     // Same answer for "no such order" and "wrong phone", so ids can't be probed.
@@ -173,17 +196,20 @@ router.get('/:id', requireAuth, requireAdmin, async (req, res) => {
 // PUT /api/orders/:id/status — admin only — body: { status }
 router.put('/:id/status', requireAuth, requireAdmin, async (req, res) => {
   const { status } = req.body;
-  const valid = ['Pending', 'Pending Payment', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
-  if (!valid.includes(status)) {
-    return res.status(400).json({ error: `status must be one of: ${valid.join(', ')}` });
+  if (!ORDER_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${ORDER_STATUSES.join(', ')}` });
   }
 
   try {
     const prev = await pool.query('SELECT status FROM orders WHERE id = $1', [req.params.id]);
     if (!prev.rows[0]) return res.status(404).json({ error: 'Order not found' });
     const oldStatus = prev.rows[0].status;
+    // delivered_at starts the return window; it is only set on the move to Delivered
+    // (so rejecting a return request — Return Requested → Delivered — keeps the original date).
     const result = await pool.query(
-      `UPDATE orders SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`,
+      `UPDATE orders SET status = $1, updated_at = now(),
+         delivered_at = CASE WHEN $1 = 'Delivered' AND delivered_at IS NULL THEN now() ELSE delivered_at END
+       WHERE id = $2 RETURNING *`,
       [status, req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Order not found' });
@@ -196,18 +222,18 @@ router.put('/:id/status', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// DELETE /api/orders/:id — admin only. Only finished orders (Delivered or
-// Cancelled) can be deleted; anything still in the pipeline is protected.
+// DELETE /api/orders/:id — admin only. Only finished orders (Delivered, Cancelled
+// or Returned) can be deleted; anything still in the pipeline is protected.
 router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
-      `DELETE FROM orders WHERE id = $1 AND status IN ('Delivered', 'Cancelled') RETURNING id`,
+      `DELETE FROM orders WHERE id = $1 AND status IN ('Delivered', 'Cancelled', 'Returned') RETURNING id`,
       [req.params.id]
     );
     if (!result.rows[0]) {
       const exists = await pool.query('SELECT status FROM orders WHERE id = $1', [req.params.id]);
       if (!exists.rows[0]) return res.status(404).json({ error: 'Order not found' });
-      return res.status(409).json({ error: 'Only Delivered or Cancelled orders can be deleted' });
+      return res.status(409).json({ error: 'Only Delivered, Cancelled or Returned orders can be deleted' });
     }
     res.json({ deleted: req.params.id });
   } catch (err) {

@@ -224,3 +224,53 @@ CREATE TABLE IF NOT EXISTS site_visits (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at);
+
+-- ─── SESSIONS + PASSWORD RESET (also created on startup by src/db.js) ───
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0; -- +1 signs out every session
+CREATE TABLE IF NOT EXISTS password_resets (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash   TEXT NOT NULL,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  used        BOOLEAN NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ─── PHASE 2: CUSTOMER ACCOUNTS (also created on startup by src/db.js) ───
+-- Wishlist / recently viewed kept on the account, so they follow the customer between devices.
+CREATE TABLE IF NOT EXISTS user_lists (
+  user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind         TEXT NOT NULL CHECK (kind IN ('wishlist', 'recent')),
+  product_ids  TEXT[] NOT NULL DEFAULT '{}',
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind)
+);
+
+-- "Email me when it's back in stock". notified_at is set once the email has gone out.
+CREATE TABLE IF NOT EXISTS restock_requests (
+  id           BIGSERIAL PRIMARY KEY,
+  product_id   TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  email        TEXT NOT NULL,
+  user_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  notified_at  TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS restock_waiting_unique ON restock_requests (product_id, email) WHERE notified_at IS NULL;
+
+-- Gift orders, customer cancellations and returns.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_gift BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_wrap BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_message TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_name TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_phone TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_wrap_cents INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_reason TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS return_reason TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN
+  ('Pending', 'Pending Payment', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'));
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id) WHERE user_id IS NOT NULL;
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS gift_wrap_cents INTEGER NOT NULL DEFAULT 0; -- gift wrapping fee (0 = free)
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS return_days INTEGER NOT NULL DEFAULT 7;     -- days after delivery a return can be requested

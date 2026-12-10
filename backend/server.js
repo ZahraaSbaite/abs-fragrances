@@ -15,6 +15,7 @@ const settingsRoutes = require('./src/routes/settings.routes');
 const salesRoutes = require('./src/routes/sales.routes');
 const bundlesRoutes = require('./src/routes/bundles.routes');
 const analyticsRoutes = require('./src/routes/analytics.routes');
+const accountRoutes = require('./src/routes/account.routes');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -56,6 +57,12 @@ const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHead
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 app.use('/api/auth/login', loginLimiter);
+// Sign-up and password-reset codes: tight limits so they can't be used to spam accounts or inboxes.
+const accountLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many attempts from this device. Please try again in a few minutes.' } });
+app.post('/api/auth/register', accountLimiter);
+app.use('/api/auth/forgot', accountLimiter);
+app.post('/api/products/:id/notify', writeLimiter);
 app.post('/api/orders', writeLimiter);
 app.post('/api/reviews', writeLimiter);
 app.post('/api/messages', writeLimiter);
@@ -74,6 +81,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/bundles', bundlesRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/account', accountRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {

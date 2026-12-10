@@ -12,7 +12,19 @@ const STATUS_TEXT = {
   Shipped: 'Your order is on its way to you.',
   Delivered: 'Your order has been delivered. Thank you for shopping with Abs Fragrances!',
   Cancelled: 'Your order has been cancelled. If this is a surprise, please contact us on WhatsApp.',
+  'Return Requested': 'We have received your return request and will contact you to arrange it.',
+  Returned: 'Your return has been completed. Thank you for letting us know.',
 };
+
+// Gift details, shown to the admin and in the customer's emails.
+function giftRows(o) {
+  if (!o.is_gift) return [];
+  const rows = [['Gift', o.gift_wrap ? 'Yes — gift wrapped' : 'Yes']];
+  if (o.recipient_name) rows.push(['Recipient', o.recipient_name]);
+  if (o.recipient_phone) rows.push(['Recipient phone', o.recipient_phone]);
+  if (o.gift_message) rows.push(['Gift message', o.gift_message]);
+  return rows;
+}
 
 function itemsTable(items) {
   const rows = items.map((i) => `
@@ -29,6 +41,7 @@ function totals(o) {
   return `<table style="width:100%;font-size:14px;margin-top:10px">
     <tr><td>Subtotal</td><td align="right">${money(o.subtotal_cents)}</td></tr>
     <tr><td>Delivery</td><td align="right">${money(o.delivery_cents)}</td></tr>
+    ${o.gift_wrap_cents ? `<tr><td>Gift wrapping</td><td align="right">${money(o.gift_wrap_cents)}</td></tr>` : ''}
     <tr><td style="font-weight:bold;padding-top:6px">Total</td><td align="right" style="font-weight:bold;padding-top:6px">${money(o.total_cents)}</td></tr></table>`;
 }
 
@@ -67,6 +80,8 @@ async function notifyAdminNewOrder(orderId) {
     ];
     if (o.location_url) rows.push(['Location', o.location_url]);
     if (o.note) rows.push(['Note', o.note]);
+    rows.push(...giftRows(o));
+    if (o.user_id) rows.push(['Account', 'Placed while signed in']);
     const html = shell(`New order ${o.id}`, `
       <table style="font-size:14px;margin-bottom:16px">${rows.map(([k, v]) =>
         `<tr><td style="color:#888;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
@@ -86,7 +101,8 @@ async function notifyCustomerOrderReceived(orderId) {
     const html = shell(`Thanks for your order, ${o.customer_name.split(' ')[0]}!`, `
       <p style="font-size:14px;line-height:1.6">Order <b>${esc(o.id)}</b> — ${esc(STATUS_TEXT[o.status] || '')}</p>
       ${itemsTable(o.items)}${totals(o)}
-      <p style="font-size:13px;color:#666;margin-top:16px">Payment: ${esc(o.payment_method)}<br>Delivery to: ${esc(o.customer_address)}</p>`);
+      <p style="font-size:13px;color:#666;margin-top:16px">Payment: ${esc(o.payment_method)}<br>Delivery to: ${esc(o.customer_address)}</p>
+      ${giftRows(o).map(([k, v]) => `<p style="font-size:13px;color:#666;margin:4px 0">${esc(k)}: ${esc(v)}</p>`).join('')}`);
     await sendMail({ to: o.customer_email, subject: `We received your order ${o.id}`, html,
       text: `Thanks for your order ${o.id}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}` });
   } catch (err) { console.error('[mail] notifyCustomerOrderReceived failed:', err.message); }
@@ -108,4 +124,20 @@ async function notifyCustomerStatusChange(orderId, oldStatus) {
   } catch (err) { console.error('[mail] notifyCustomerStatusChange failed:', err.message); }
 }
 
-module.exports = { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange };
+// Customer acted on their own order (cancelled it / asked for a return) → tell the admin.
+async function notifyAdminOrderEvent(orderId, what, reason) {
+  try {
+    const [o, to] = await Promise.all([loadOrder(orderId), adminAddress()]);
+    if (!o || !to) return;
+    const rows = [['Order', o.id], ['Name', o.customer_name], ['Phone', o.customer_phone], ['Email', o.customer_email],
+      ['Status now', o.status], ['Reason', reason || '—']];
+    const html = shell(`${what}: ${o.id}`, `
+      <table style="font-size:14px;margin-bottom:16px">${rows.map(([k, v]) =>
+        `<tr><td style="color:#888;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+      ${itemsTable(o.items)}${totals(o)}`);
+    await sendMail({ to, subject: `${what}: ${o.id} — ${o.customer_name}`, html, replyTo: o.customer_email,
+      text: `${what}: ${o.id}\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') });
+  } catch (err) { console.error('[mail] notifyAdminOrderEvent failed:', err.message); }
+}
+
+module.exports = { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange, notifyAdminOrderEvent };

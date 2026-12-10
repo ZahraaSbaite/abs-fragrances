@@ -19,6 +19,8 @@ const ORDER_STATUSES = [
   { key: 'Shipped', label: 'Shipped', color: '#e65100', bg: '#fff3e0' },
   { key: 'Delivered', label: 'Delivered', color: '#2e7d32', bg: '#e8f5e9' },
   { key: 'Cancelled', label: 'Cancelled', color: '#c0392b', bg: 'rgba(192,57,43,.1)' },
+  { key: 'Return Requested', label: 'Return Requested', color: '#ad1457', bg: '#fce4ec' },
+  { key: 'Returned', label: 'Returned', color: '#546e7a', bg: '#eceff1' },
 ];
 function statusMeta(key) { return ORDER_STATUSES.find(s => s.key === key) || { label: key, color: 'var(--muted)', bg: 'var(--bg)' }; }
 function statusBadge(key) { const m = statusMeta(key); return `<span style="font-family:var(--sans);font-size:.6rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.25rem .7rem;background:${m.bg};color:${m.color};white-space:nowrap">${m.label}</span>`; }
@@ -63,12 +65,21 @@ async function loadOrdersData() {
   refreshPendingBadge();
   return ordersCache;
 }
+// product id → number of customers waiting for a "back in stock" email
+let restockWaiting = {};
+async function loadRestockWaiting() {
+  try {
+    const res = await fetch(`${API_BASE}/products/restock/waiting`, { headers: { Authorization: `Bearer ${getToken()}` }, cache: 'no-store' });
+    if (res.ok) restockWaiting = (await res.json()).waiting || {};
+  } catch { /* optional extra — the list still works without it */ }
+}
 async function loadProductsData() {
-  await initProducts(true); // force: the dashboard always needs live data, not the cached-once copy
+  // force: the dashboard always needs live data, not the cached-once copy
+  await Promise.all([initProducts(true), loadRestockWaiting()]);
   return Object.values(PRODUCTS);
 }
 function refreshPendingBadge() {
-  const cnt = ordersCache.filter(o => o.status === 'Pending' || o.status === 'Pending Payment').length;
+  const cnt = ordersCache.filter(o => o.status === 'Pending' || o.status === 'Pending Payment' || o.status === 'Return Requested').length;
   const b = document.getElementById('pendingBadge'); if (b) { b.textContent = cnt; b.style.display = cnt > 0 ? '' : 'none'; }
 }
 let messagesCache = [];
@@ -107,8 +118,8 @@ async function setOrderStatus(id, ns) {
     renderOrders();
   } catch (err) { showToast(err.message || 'Failed to update status', 'error'); }
 }
-// Only finished orders can be deleted: Delivered or Cancelled.
-const DELETABLE_ORDER_STATUSES = ['Delivered', 'Cancelled'];
+// Only finished orders can be deleted: Delivered, Cancelled or Returned.
+const DELETABLE_ORDER_STATUSES = ['Delivered', 'Cancelled', 'Returned'];
 function canDeleteOrder(o) { return !!o && DELETABLE_ORDER_STATUSES.includes(o.status); }
 
 // Talks to the API directly, so deleting never depends on another script file being up to date.
@@ -125,7 +136,7 @@ async function deleteOrderRequest(id) {
 function deleteOrder(id) {
   const order = ordersCache.find(o => o.id === id);
   if (!canDeleteOrder(order)) {
-    showToast('Only Delivered or Cancelled orders can be deleted.', 'error');
+    showToast('Only Delivered, Cancelled or Returned orders can be deleted.', 'error');
     return;
   }
   confirm2('Delete Order?', 'Order ' + id + ' will be permanently removed.', async () => {
@@ -406,7 +417,7 @@ function renderOrders() {
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>Clear ▾
         </button>
         <div id="clearOrdersMenu" onclick="event.stopPropagation()" style="display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:260px;background:var(--white);box-shadow:0 10px 34px rgba(22,56,70,.2);z-index:30;padding:.4rem">
-          ${['Cancelled', 'Delivered'].map(st => { const n = cs(st); return `<button ${n ? '' : 'disabled'} onclick="clearOrdersByStatus('${st}')" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;padding:.75rem .9rem;background:none;border:0;text-align:left;font-family:var(--sans);font-size:.75rem;color:var(--navy);cursor:${n ? 'pointer' : 'not-allowed'};opacity:${n ? 1 : .4}" onmouseover="if(!this.disabled)this.style.background='rgba(22,56,70,.06)'" onmouseout="this.style.background='none'"><span>Clear ${st.toLowerCase()} orders</span><span style="color:var(--muted)">${n}</span></button>`; }).join('')}
+          ${['Cancelled', 'Delivered', 'Returned'].map(st => { const n = cs(st); return `<button ${n ? '' : 'disabled'} onclick="clearOrdersByStatus('${st}')" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;padding:.75rem .9rem;background:none;border:0;text-align:left;font-family:var(--sans);font-size:.75rem;color:var(--navy);cursor:${n ? 'pointer' : 'not-allowed'};opacity:${n ? 1 : .4}" onmouseover="if(!this.disabled)this.style.background='rgba(22,56,70,.06)'" onmouseout="this.style.background='none'"><span>Clear ${st.toLowerCase()} orders</span><span style="color:var(--muted)">${n}</span></button>`; }).join('')}
         </div>
       </div>
     </div>
@@ -425,7 +436,7 @@ function renderOrderRows(orders) {
     <td><strong style="font-size:.78rem">${o.id}</strong></td>
     <td style="font-size:.78rem;color:var(--muted)">${Orders.formatDate(o.placed_at)}</td>
     <td><div style="font-size:.8rem">${esc(o.customer_name)}</div><div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_phone)}</div>${o.customer_email ? `<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_email)}</div>` : ''}<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_address)}</div>${o.location_url ? `<a href="${esc(o.location_url)}" target="_blank" style="font-size:.68rem;color:var(--gold)">📍 View on Map</a>` : ''}</td>
-    <td style="font-size:.75rem;color:var(--muted);max-width:180px">${(o.items || []).map(i => `${esc(i.product_name)} ×${i.quantity}`).join('<br/>')}</td>
+    <td style="font-size:.75rem;color:var(--muted);max-width:180px">${(o.items || []).map(i => `${esc(i.product_name)} ×${i.quantity}`).join('<br/>')}${orderExtrasHTML(o)}</td>
     <td style="font-size:.8rem;font-weight:500">${formatPrice(o.total_cents)}<div style="font-size:.62rem;color:var(--muted);font-weight:400;margin-top:.2rem">${esc(o.payment_method || 'Cash on Delivery')}</div></td>
     <td>${statusBadge(o.status)}</td>
     <td><select class="status-sel" onchange="setOrderStatus('${o.id}',this.value)"><option value="">Change…</option>${ORDER_STATUSES.map(s => `<option value="${s.key}" ${o.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select></td>
@@ -433,11 +444,25 @@ function renderOrderRows(orders) {
       <a href="https://wa.me/${(o.customer_phone || '').replace(/\D/g, '')}" target="_blank" class="btn btn-wa btn-sm btn-icon" title="WhatsApp">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       </a>
-      <button class="btn btn-danger btn-sm btn-icon" ${canDeleteOrder(o) ? `onclick="deleteOrder('${o.id}')" title="Delete order"` : 'disabled style="opacity:.3;cursor:not-allowed" title="Only Delivered or Cancelled orders can be deleted"'}>
+      <button class="btn btn-danger btn-sm btn-icon" ${canDeleteOrder(o) ? `onclick="deleteOrder('${o.id}')" title="Delete order"` : 'disabled style="opacity:.3;cursor:not-allowed" title="Only Delivered, Cancelled or Returned orders can be deleted"'}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
       </button>
     </td>
   </tr>`).join('');
+}
+// Gift details, customer cancel/return reasons and "has an account" under the items.
+function orderExtrasHTML(o) {
+  const box = (bg, color, html) => `<div style="margin-top:.5rem;padding:.4rem .55rem;background:${bg};color:${color};font-size:.68rem;line-height:1.5">${html}</div>`;
+  let out = '';
+  if (o.is_gift) {
+    out += box('rgba(196,162,112,.14)', 'var(--navy)', `🎁 <strong>Gift</strong>${o.gift_wrap ? ' · wrap it' : ''}`
+      + (o.recipient_name ? `<br/>For: ${esc(o.recipient_name)}${o.recipient_phone ? ` (${esc(o.recipient_phone)})` : ''}` : '')
+      + (o.gift_message ? `<br/>Card: “${esc(o.gift_message)}”` : ''));
+  }
+  if (o.status === 'Cancelled' && o.cancel_reason) out += box('rgba(192,57,43,.08)', '#c0392b', `Customer cancelled: ${esc(o.cancel_reason)}`);
+  if (o.return_reason) out += box('#fce4ec', '#ad1457', `Return reason: ${esc(o.return_reason)}`);
+  if (o.user_id) out += `<div style="margin-top:.4rem;font-size:.62rem;color:var(--gold)">● Customer account</div>`;
+  return out;
 }
 function filterOrders(s) { orderFilterStatus = s; renderOrders(); }
 function applyOrderSearch() {
@@ -501,7 +526,7 @@ function renderProdRows(prods) {
   return prods.map(p => {
     const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
     const fallback = `<span style="${p.image ? 'display:none;' : ''}width:100%;height:100%;align-items:center;justify-content:center;font-size:1.4rem;display:flex">${getBrandEmoji(p.brand)}</span>`;
-    const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>`;
+    const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>${restockWaiting[p.id] ? `<div style="font-family:var(--sans);font-size:.62rem;color:var(--gold);margin-top:.3rem" title="They get an email automatically when you set this perfume back to In Stock">🔔 ${restockWaiting[p.id]} waiting</div>` : ''}`;
     return `<tr data-name="${(p.name || '').toLowerCase()}" data-brand="${p.brand || ''}" data-gender="${p.gender || ''}">
       <td><div style="width:48px;height:56px;overflow:hidden;background:var(--bg)">${thumb}${fallback}</div></td>
       <td><div style="font-weight:400;font-size:.82rem;color:var(--navy);display:flex;align-items:center;gap:.4rem">${esc(p.name)}${p.isFeatured ? '<span title="Featured on homepage">⭐</span>' : ''}</div><div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.2rem">${p.badge ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;background:rgba(196,162,112,.15);color:var(--gold)">${esc(p.badge)}</span>` : ''}${p.isInspired ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;border:1px solid rgba(196,162,112,.4);color:var(--gold)">Inspired By</span>` : ''}</div></td>
@@ -1299,6 +1324,14 @@ function renderSiteSettings() {
         <div class="form-group"><label class="form-label" for="${f.id}">${f.label}</label>
           <textarea class="form-input" id="${f.id}" rows="2" maxlength="2000" placeholder="${esc(f.placeholder)}">${esc(s[f.field] || '')}</textarea></div>`).join('')}
     </div>
+    <div class="dash-form-section" style="margin-top:2rem">
+      <h3 style="font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:.4rem">Gifts &amp; Returns</h3>
+      <p style="font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-bottom:1.4rem">Used at checkout and in customers' My Account page.</p>
+      <div class="form-group"><label class="form-label" for="ssGiftWrap">Gift wrapping fee ($) — 0 means free</label>
+        <input class="form-input" id="ssGiftWrap" type="number" min="0" max="1000" step="0.5" value="${((Number(s.gift_wrap_cents) || 0) / 100).toFixed(2)}"/></div>
+      <div class="form-group"><label class="form-label" for="ssReturnDays">Return window (days after delivery) — 0 turns off online return requests</label>
+        <input class="form-input" id="ssReturnDays" type="number" min="0" max="90" step="1" value="${s.return_days == null ? 7 : Number(s.return_days)}"/></div>
+    </div>
     <div id="ssgError" style="color:var(--danger);font-family:var(--sans);font-size:.78rem;display:none;margin-bottom:1rem"></div>
     <div class="profile-actions">
       <button class="btn btn-gold" id="ssgSaveBtn" onclick="saveSiteSettingsForm()">Save Changes</button>
@@ -1321,6 +1354,12 @@ async function saveSiteSettingsForm() {
     payload[ch.field] = val;
   }
   for (const f of STORE_INFO) payload[f.field] = document.getElementById(f.id).value.trim();
+  const wrap = Number(document.getElementById('ssGiftWrap').value || 0);
+  const days = Number(document.getElementById('ssReturnDays').value || 0);
+  if (!(wrap >= 0 && wrap <= 1000)) { errEl.textContent = 'Gift wrapping fee must be between $0 and $1000.'; errEl.style.display = 'block'; return; }
+  if (!Number.isInteger(days) || days < 0 || days > 90) { errEl.textContent = 'Return window must be a whole number of days, 0–90.'; errEl.style.display = 'block'; return; }
+  payload.gift_wrap_cents = Math.round(wrap * 100);
+  payload.return_days = days;
 
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
@@ -1344,7 +1383,7 @@ async function saveSiteSettingsForm() {
 /* ── VIEW ROUTER ── */
 let currentView = 'overview';
 let viewToken = 0; // bumped on every switchView call; a stale (superseded) call's render is dropped
-const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
+const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', seasons: 'Perfume Seasons', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
 async function switchView(view) {
   const myToken = ++viewToken;
   currentView = view;
@@ -1363,6 +1402,7 @@ async function switchView(view) {
   else if (view === 'addProduct') { await loadProductsData(); if (myToken !== viewToken) return; openProductForm(); switchView('products'); return; }
   else if (view === 'brands') { await loadProductsData(); if (myToken !== viewToken) return; renderBrands(); }
   else if (view === 'signatureScents') { await loadProductsData(); if (myToken !== viewToken) return; renderSignatureScents(); }
+  else if (view === 'seasons') { await Promise.all([loadProductsData(), loadSeasonSuggestions()]); if (myToken !== viewToken) return; renderSeasonsView(); }
   else if (view === 'sales') { await loadProductsData(); if (myToken !== viewToken) return; await renderSalesView(); }
   else if (view === 'reviews') { await loadReviewsData(); if (myToken !== viewToken) return; renderReviews(); }
   else if (view === 'messages') { await loadMessagesData(); if (myToken !== viewToken) return; renderMessages(); }
@@ -1380,3 +1420,152 @@ function toggleSidebar() {
 /* ── BOOT ── */
 document.querySelectorAll('.sidebar-link[data-view]').forEach(l => l.addEventListener('click', () => switchView(l.dataset.view)));
 switchView('overview');
+/* ── Scent family suggestion (product form) ──
+   Reads the notes typed in the form and proposes the strongest family, using the same
+   rules as the storefront's quiz (js/scent-profile.js). The admin can still change it. */
+function suggestFamilyFromNotes() {
+  const hint = document.getElementById('fpFamilyHint');
+  const notes = document.getElementById('fpNotes').value.split(',').map(n => n.trim()).filter(Boolean);
+  if (typeof ScentProfile === 'undefined') { hint.textContent = 'Suggestions are not available — reload the page.'; return; }
+  if (!notes.length) { hint.textContent = 'Add some fragrance notes first.'; return; }
+  const fam = ScentProfile.suggestFamily(notes);
+  if (!fam) { hint.textContent = "These notes don't point to a clear family — please choose one."; return; }
+  document.getElementById('fpFamily').value = fam;
+  hint.textContent = `Suggested “${fam}” from the notes. Change it if it doesn't fit.`;
+}
+
+/* ── PERFUME SEASONS (review + apply suggested seasons) ──
+   Suggestions come from data/seasons.json: "web" = from fragrance sites / retailers (with a link),
+   "notes" = worked out from the perfume's notes, "none" = needs a manual choice.
+   Nothing is saved until the admin ticks perfumes and presses Apply. */
+const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
+let seasonSug = null;            // id → { name, seasons, source, url, note }
+let seasonPicks = {};            // id → Set of seasons chosen in this screen
+let seasonSelected = new Set();  // ids ticked for saving
+let seasonFilter = 'todo';
+let seasonSearch = '';
+
+async function loadSeasonSuggestions() {
+  if (seasonSug) return;
+  try {
+    const r = await fetch('../data/seasons.json', { cache: 'no-store' });
+    seasonSug = r.ok ? (await r.json()).items || {} : {};
+  } catch { seasonSug = {}; }
+}
+
+function seasonRows() {
+  // Every live perfume, with its suggestion when there is one.
+  return Object.values(PRODUCTS).map(p => {
+    const s = seasonSug[p.id] || { seasons: [], source: 'none', note: 'No suggestion yet — choose by hand' };
+    if (!seasonPicks[p.id]) seasonPicks[p.id] = new Set((p.seasons && p.seasons.length) ? p.seasons : s.seasons);
+    return { p, s, current: p.seasons || [] };
+  });
+}
+const sameSeasons = (a, b) => a.length === b.size && a.every(x => b.has(x));
+
+function renderSeasonsView() {
+  const rows = seasonRows();
+  const isSet = r => r.current.length > 0;
+  const counts = {
+    todo: rows.filter(r => !isSet(r)).length,
+    web: rows.filter(r => !isSet(r) && r.s.source === 'web').length,
+    notes: rows.filter(r => !isSet(r) && r.s.source === 'notes').length,
+    none: rows.filter(r => !isSet(r) && r.s.source === 'none').length,
+    set: rows.filter(isSet).length,
+  };
+  const FILTERS = [
+    ['todo', 'Not set yet', counts.todo], ['web', 'From the web', counts.web], ['notes', 'From notes', counts.notes],
+    ['none', 'Needs your choice', counts.none], ['set', 'Already set', counts.set], ['all', 'All', rows.length],
+  ];
+  const q = seasonSearch.toLowerCase();
+  const shown = rows.filter(r => {
+    if (q && !(r.p.name || '').toLowerCase().includes(q)) return false;
+    if (seasonFilter === 'all') return true;
+    if (seasonFilter === 'set') return isSet(r);
+    if (isSet(r)) return false;
+    return seasonFilter === 'todo' || r.s.source === seasonFilter;
+  }).sort((a, b) => (a.p.name || '').localeCompare(b.p.name || ''));
+
+  const sourceHTML = s => s.source === 'web'
+    ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--gold)">Web source ↗</a>${s.note ? `<div style="font-size:.66rem;color:var(--muted);margin-top:.2rem">${esc(s.note)}</div>` : ''}`
+    : s.source === 'notes'
+      ? `<span style="color:var(--muted)">From its notes</span><div style="font-size:.66rem;color:var(--muted);margin-top:.2rem">${esc((s.note || '').replace(/^No reliable web source found; /, ''))}</div>`
+      : `<span style="color:var(--danger)">Choose by hand</span>`;
+  const chip = (id, season, on) => `<button type="button" onclick="toggleSeasonPick('${esc(id)}','${season}')" style="font-family:var(--sans);font-size:.66rem;padding:.25rem .55rem;margin:0 .25rem .25rem 0;cursor:pointer;border:1px solid ${on ? 'var(--gold)' : 'rgba(22,56,70,.15)'};background:${on ? 'rgba(196,162,112,.18)' : 'transparent'};color:var(--navy)" aria-pressed="${on}">${season}</button>`;
+
+  document.getElementById('dashContent').innerHTML = `
+    <div class="dash-form-section" style="margin-bottom:1.2rem">
+      <p style="font-family:var(--sans);font-size:.8rem;color:var(--muted);line-height:1.6;margin:0">
+        Suggested seasons for each perfume. <strong>From the web</strong> = taken from fragrance sites and retailers (open the link to check).
+        <strong>From notes</strong> = worked out from the perfume's notes because no reliable source was found.
+        Adjust the chips if needed, tick the perfumes you agree with, then press <strong>Save ticked</strong>.
+        Seasons are used by the scent quiz, the gift finder and the perfume comparison.</p>
+    </div>
+    <div class="status-pipeline" style="margin-bottom:1rem">
+      ${FILTERS.map(([k, label, n]) => `<div class="pipeline-step ${seasonFilter === k ? 'active-filter' : ''}" style="background:rgba(22,56,70,.05);color:var(--navy)" onclick="setSeasonFilter('${k}')"><span class="step-count">${n}</span>${label}</div>`).join('')}
+    </div>
+    <div class="filter-bar" style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+      <div class="search-input-wrap"><input class="search-input" id="seasonSearchInput" placeholder="Search perfumes…" value="${esc(seasonSearch)}" oninput="seasonSearch=this.value;renderSeasonsView();document.getElementById('seasonSearchInput').focus()"/></div>
+      <button class="btn btn-outline btn-sm" onclick="tickSeasonRows('shown')">Tick all shown</button>
+      <button class="btn btn-outline btn-sm" onclick="tickSeasonRows('none')">Untick all</button>
+      <button class="btn btn-gold btn-sm" id="seasonSaveBtn" onclick="saveTickedSeasons()" ${seasonSelected.size ? '' : 'disabled'}>Save ticked (${seasonSelected.size})</button>
+      <span id="seasonProgress" style="font-family:var(--sans);font-size:.75rem;color:var(--muted)"></span>
+    </div>
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th style="width:36px"></th><th>Perfume</th><th>Now</th><th>Seasons to save</th><th>Suggestion from</th></tr></thead>
+        <tbody>${shown.length ? shown.map(r => {
+          const picks = seasonPicks[r.p.id];
+          const unchanged = sameSeasons(r.current, picks);
+          return `<tr>
+            <td><input type="checkbox" ${seasonSelected.has(r.p.id) ? 'checked' : ''} ${picks.size && !unchanged ? '' : 'disabled title="Nothing to save"'} onchange="toggleSeasonRow('${esc(r.p.id)}', this.checked)" style="width:16px;height:16px;accent-color:var(--gold)"/></td>
+            <td style="max-width:260px"><div style="font-size:.8rem;color:var(--navy)">${esc(r.p.name)}</div><div style="font-size:.66rem;color:var(--muted)">${esc(getBrandName(r.p.brand))} · ${esc(r.p.gender)}</div></td>
+            <td style="font-size:.72rem;color:${r.current.length ? 'var(--navy)' : 'var(--muted)'}">${r.current.length ? esc(r.current.join(', ')) : 'Not set'}</td>
+            <td>${SEASON_ORDER.map(s => chip(r.p.id, s, picks.has(s))).join('')}</td>
+            <td style="font-size:.72rem;max-width:240px">${sourceHTML(r.s)}</td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--muted)">Nothing here.</td></tr>`}</tbody>
+      </table>
+    </div>`;
+}
+function setSeasonFilter(f) { seasonFilter = f; renderSeasonsView(); }
+function toggleSeasonPick(id, season) {
+  const set = seasonPicks[id];
+  if (set.has(season)) set.delete(season); else set.add(season);
+  const p = PRODUCTS[id];
+  if (!set.size || sameSeasons(p.seasons || [], set)) seasonSelected.delete(id); else seasonSelected.add(id);
+  renderSeasonsView();
+}
+function toggleSeasonRow(id, on) { if (on) seasonSelected.add(id); else seasonSelected.delete(id); renderSeasonsView(); }
+function tickSeasonRows(which) {
+  if (which === 'none') { seasonSelected.clear(); renderSeasonsView(); return; }
+  document.querySelectorAll('#dashContent tbody input[type=checkbox]:not(:disabled)').forEach(cb => {
+    const id = cb.getAttribute('onchange').match(/'([^']+)'/)[1];
+    seasonSelected.add(id);
+  });
+  renderSeasonsView();
+}
+async function saveTickedSeasons() {
+  const ids = [...seasonSelected];
+  if (!ids.length) return;
+  const btn = document.getElementById('seasonSaveBtn');
+  const prog = document.getElementById('seasonProgress');
+  btn.disabled = true;
+  let ok = 0, failed = 0;
+  for (const id of ids) {   // one at a time: gentle on the (free-tier) API
+    prog.textContent = `Saving ${ok + failed + 1} of ${ids.length}…`;
+    try {
+      const seasons = SEASON_ORDER.filter(s => seasonPicks[id].has(s));
+      const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ seasons }),
+      });
+      if (!res.ok) throw new Error();
+      PRODUCTS[id].seasons = seasons;
+      seasonSelected.delete(id);
+      ok++;
+    } catch { failed++; }
+  }
+  showToast(failed ? `${ok} saved, ${failed} failed — try again` : `Seasons saved for ${ok} perfume${ok === 1 ? '' : 's'} ✓`, failed ? 'error' : 'success');
+  renderSeasonsView();
+}
