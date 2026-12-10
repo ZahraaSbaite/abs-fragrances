@@ -96,6 +96,19 @@ Change this via the Admin Profile tab in the dashboard, or by editing `backend/d
 
 ---
 
+## AI Chat Assistant
+
+A chat bubble (above the WhatsApp button on every public page) answers customer questions and recommends perfumes in English or Arabic, using Claude.
+
+It opens on four buttons: **Find a gift**, **Find my perfume**, **Delivery & payment** and **Track my order**. The two finders ask four tap-to-answer questions in the browser (who it's for / occasion / scent / budget for gifts; perfume type / scent / when / budget for yourself) and only then call the AI, which picks up to 3 matching perfumes, including gift sets when they fit. Every reply ends with tap-able follow-ups ("Something cheaper", "Show gift sets"…), and customers can type freely at any point.
+
+- **Backend:** `POST /api/chat` (`src/routes/chat.routes.js`). It answers only from this store's data: the product catalog plus the Store information saved in Admin (delivery, payment, returns, authenticity, WhatsApp). The data is re-read every 5 minutes, so new perfumes, prices and sales show up in the chat on their own.
+- **Frontend:** `js/chat.js` + `css/chat.css`, loaded with `<script src="js/chat.js" defer></script>`.
+- **Setup:** add `ANTHROPIC_API_KEY` in Render → Environment (create a key at platform.claude.com, buy credits, and turn on auto-reload so it never runs dry). API credits are separate from any Claude Pro/Max subscription.
+- **Always answers:** if there's no key, the credits run out, or Claude is busy/down, the chat switches to a built-in no-AI mode (`src/chatFallback.js`): the finders still return matching perfumes from the catalog, store questions get the Store information text, and anything else is searched by name/brand/notes. After a billing error it stays in backup mode for 10 minutes, then tries Claude again. Check the Render logs for "Claude API refused the request" to know when to top up.
+- **Limits:** 40 messages per device per 15 minutes; the last 12 messages are sent as context; replies capped at 700 tokens.
+- **Cost:** the catalog (~20k tokens) is prompt-cached, so follow-up messages within 5 minutes cost about a tenth of the first one.
+
 ## API Overview
 
 | Method | Path | Auth | Notes |
@@ -104,6 +117,7 @@ Change this via the Admin Profile tab in the dashboard, or by editing `backend/d
 | PUT | `/api/auth/me` | admin | Update own name/email/password |
 | GET | `/api/products` | — | Filters: `?gender=`, `?brand=`, `?q=` |
 | GET | `/api/products/brands` | — | |
+| POST | `/api/chat` | — | AI assistant; streams Server-Sent Events |
 | POST/PUT/DELETE | `/api/products/:id` | admin | Product CRUD |
 | POST | `/api/orders` | — | Guest checkout |
 | GET/DELETE | `/api/orders` / `/api/orders/:id` | admin | View/manage orders |
