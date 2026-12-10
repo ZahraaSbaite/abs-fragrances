@@ -352,6 +352,7 @@ function productCardHTML(p, why = '') {
         <a class="catalog-card-name" href="${productUrl(p.id)}" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.stopPropagation()}else{event.preventDefault()}">${escapeHtml(p.name)}</a>
         <div class="catalog-card-gender">${p.gender} · ${p.intensity || 'Moderate'}</div>
         ${seasonsHTML(p)}
+        ${occasionsHTML(p)}
         <div class="catalog-card-notes">${(p.notes || []).slice(0, 3).map(n => `<span class="catalog-note">${escapeHtml(n)}</span>`).join('')}</div>
         ${why ? `<div class="card-why">${escapeHtml(why)}</div>` : ''}
         <div class="catalog-card-footer">
@@ -374,14 +375,22 @@ function genderBgClass(g) {
 }
 
 /* ─── Best seasons (shown on cards and in the quick view) ─── */
-const SEASON_ICONS = { Spring: '🌸', Summer: '☀️', Autumn: '🍂', Winter: '❄️' };
 const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
 function seasonsHTML(p, extraClass = '') {
   const list = SEASON_ORDER.filter(s => (p.seasons || []).includes(s));
   if (!list.length) return '';
   const label = list.length === 4 ? 'All year' : list.join(' · ');
   return `<div class="card-seasons ${extraClass}" title="Best seasons: ${escapeAttr(list.join(', '))}">
-    <span aria-hidden="true">${list.map(s => SEASON_ICONS[s]).join('')}</span> ${escapeHtml(label)}</div>`;
+    <span class="card-seasons-label">Seasons</span> ${escapeHtml(label)}</div>`;
+}
+
+/* ─── Best for (occasions), shown under the seasons ─── */
+const OCCASION_ORDER = ['Everyday', 'Office', 'Evening', 'Special Occasion'];
+function occasionsHTML(p, extraClass = '') {
+  const list = OCCASION_ORDER.filter(o => (p.occasions || []).includes(o));
+  if (!list.length) return '';
+  return `<div class="card-occasions ${extraClass}" title="Best for: ${escapeAttr(list.join(', '))}">
+    <span class="card-occasions-label">Best for</span> ${escapeHtml(list.join(' · '))}</div>`;
 }
 
 /* ─── Product Modal ─── */
@@ -402,12 +411,13 @@ function openProductModal(productId) {
     ${p.isInspired ? `<span class="inspired-tag" style="margin-bottom:.5rem">✦ Inspired By ${p.inspiredBy ? escapeHtml(p.inspiredBy) + ' — not the original' : '— not the original brand-name fragrance'}</span>` : ''}
     <div class="modal-product-name">${escapeHtml(p.name)}</div>
 <div style="font-family:var(--serif2);font-style:normal;font-size:1.1rem;color:var(--gold);margin-bottom:.5rem">${priceHTML(p)}</div>
-      ${p.saleEndsAt ? `<div class="flash-note" data-ends="${p.saleEndsAt}" data-seconds="1" data-prefix="⚡ Flash sale ends in ">⚡ Flash sale ends in ${timeLeftText(p.saleEndsAt, true)}</div>` : ''}
+      ${p.saleEndsAt ? `<div class="flash-note" data-ends="${p.saleEndsAt}" data-seconds="1" data-prefix="Flash sale ends in ">Flash sale ends in ${timeLeftText(p.saleEndsAt, true)}</div>` : ''}
       ${p.badge ? `<span class="badge ${p.badgeClass || 'badge-muted'}">${p.badge}</span>` : ''}
       <span style="font-family:var(--sans);font-size:.65rem;padding:.25rem .65rem;background:rgba(22,56,70,.06);color:var(--muted)">${p.intensity || 'Moderate'}</span>
     </div>
     ${p.lowStock ? '<div class="low-stock-note">Only a few left — order soon</div>' : ''}
     ${seasonsHTML(p, 'modal-seasons')}
+    ${occasionsHTML(p, 'modal-seasons')}
     <div class="modal-desc">${escapeHtml(p.fullDesc || p.shortDesc || '')}</div>
     <div class="modal-notes-label">Fragrance Notes</div>
     <div class="modal-notes">${(p.notes || []).map(n => `<span class="note-chip">${escapeHtml(n)}</span>`).join('')}</div>

@@ -72,7 +72,7 @@ function mkRender(focusId) {
           ${I ? `Subscribers now: <strong>${counts.all || 0}</strong> (${counts.buyers || 0} have ordered).` : 'Counting subscribers…'}</div>
       </div></div>
       <div class="sl-form" style="grid-template-columns:1fr 1fr">
-        <div class="full"><label for="mkSubject">Subject</label><input class="sl-search" style="max-width:none;width:100%" id="mkSubject" maxlength="150" placeholder="⚡ 20% off this weekend only" value="${esc(MK.subject)}" oninput="MK.subject=this.value"/></div>
+        <div class="full"><label for="mkSubject">Subject</label><input class="sl-search" style="max-width:none;width:100%" id="mkSubject" maxlength="150" placeholder="20% off this weekend only" value="${esc(MK.subject)}" oninput="MK.subject=this.value"/></div>
         <div class="full"><label for="mkHeading">Heading in the email (optional)</label><input class="sl-search" style="max-width:none;width:100%" id="mkHeading" maxlength="150" placeholder="Our Weekend Flash Sale is on" value="${esc(MK.heading)}" oninput="MK.heading=this.value"/></div>
         <div class="full"><label for="mkMessage">Message</label><textarea class="sl-search" style="max-width:none;width:100%;min-height:130px;font-family:var(--sans)" id="mkMessage" maxlength="5000" placeholder="Each customer is greeted by first name automatically. Leave an empty line between paragraphs." oninput="MK.message=this.value">${esc(MK.message)}</textarea></div>
         <div class="full">

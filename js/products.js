@@ -240,7 +240,7 @@ function timeLeftText(iso, withSeconds = false) {
 // Small "Ends in 3h 12m" tag for a perfume in a flash sale (kept up to date by the ticker below).
 function saleTimerHTML(p, cls = 'sale-timer') {
   if (!p.onSale || !p.saleEndsAt) return '';
-  return `<span class="${cls}" data-ends="${p.saleEndsAt}">⏱ Ends in ${timeLeftText(p.saleEndsAt)}</span>`;
+  return `<span class="${cls}" data-ends="${p.saleEndsAt}">Ends in ${timeLeftText(p.saleEndsAt)}</span>`;
 }
 // One ticker for the whole page: updates every countdown; when one runs out, reloads the
 // catalog so the perfume shows its usual price again.
@@ -248,7 +248,7 @@ setInterval(() => {
   let expired = false;
   document.querySelectorAll('[data-ends]').forEach(el => {
     const left = timeLeftText(el.dataset.ends, el.dataset.seconds === '1');
-    if (left) el.textContent = (el.dataset.prefix || '⏱ Ends in ') + left;
+    if (left) el.textContent = (el.dataset.prefix || 'Ends in ') + left;
     else { el.remove(); expired = true; }
   });
   // (initProducts re-renders the page through its catalog:updated event.)
