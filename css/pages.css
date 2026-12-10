@@ -924,7 +924,7 @@ a.catalog-card-name:hover { color: var(--gold); }
 
 /* ─── Best seasons on cards / quick view ─── */
 .card-seasons { font-family: var(--sans); font-size: .68rem; letter-spacing: .04em; color: var(--muted); margin: .25rem 0 .55rem; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
-.card-seasons span { font-size: .8rem; letter-spacing: .1em; }
+.card-seasons-label, .card-occasions-label { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-right: .25rem; }
 .modal-seasons { font-size: .78rem; margin: .1rem 0 .9rem; }
 
 /* ─── Flash sales: countdown tag on cards, note in the quick view / perfume page, home banner ─── */
@@ -968,3 +968,6 @@ a.catalog-card-name:hover { color: var(--gold); }
 /* "Email me offers" tick boxes on the account page */
 .account-check { display: flex; gap: .6rem; align-items: flex-start; font-family: var(--sans); font-size: .82rem; color: var(--navy); cursor: pointer; line-height: 1.45; }
 .account-check input { margin-top: .2rem; width: 16px; height: 16px; accent-color: var(--gold); flex: none; }
+/* "Best for" occasions line on cards / quick view (under the seasons) */
+.card-occasions { font-family: var(--sans); font-size: .68rem; letter-spacing: .03em; color: var(--muted); margin: -.3rem 0 .55rem; line-height: 1.4; }
+.card-occasions.modal-seasons { font-size: .78rem; margin: -.5rem 0 .9rem; }

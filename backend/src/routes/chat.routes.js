@@ -23,7 +23,7 @@
  *                      when ANTHROPIC_API_KEY is set, otherwise Gemini when
  *                      GEMINI_API_KEY is set, otherwise the no-AI mode.
  *   GEMINI_API_KEY     from aistudio.google.com (has a free tier)
- *   GEMINI_MODEL       optional — default gemini-2.5-flash
+ *   GEMINI_MODEL       optional — default gemini-3.5-flash-lite
  *   ANTHROPIC_API_KEY  from platform.claude.com (paid API credits)
  *   CHAT_MODEL         optional Claude model — default claude-haiku-5-5
  *   CHAT_MAX_TOKENS    optional — default 700
@@ -81,7 +81,7 @@ function chatProvider() {
 /* ── Google Gemini (REST + Server-Sent Events, no extra package) ──
    Streams the reply and calls onText(chunk) for each piece. Throws an Error with
    .status set (like the Anthropic SDK does), so pauseAI() treats both the same. */
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_BASE = (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
 
 async function streamGemini({ system, messages, onText, signal }) {

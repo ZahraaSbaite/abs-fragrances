@@ -341,14 +341,14 @@ function renderFlashBand() {
   const pct = Math.round(f.percent);
   band.innerHTML = live
     ? `<div class="flash-band-inner">
-        <span class="flash-band-tag">⚡ Flash sale</span>
+        <span class="flash-band-tag">Flash sale</span>
         <strong>${escapeHtml(f.name)}</strong>
         <span>${pct}% off ${f.perfumes === 1 ? 'one perfume' : f.perfumes + ' perfumes'}</span>
         <span class="flash-band-clock" data-ends="${escapeAttr(f.ends_at)}" data-seconds="1" data-prefix="Ends in ">Ends in ${timeLeftText(f.ends_at, true)}</span>
         <a class="btn btn-gold btn-sm" href="all-perfumes.html?gender=Sale">Shop the sale →</a>
       </div>`
     : `<div class="flash-band-inner">
-        <span class="flash-band-tag">⚡ Coming soon</span>
+        <span class="flash-band-tag">Coming soon</span>
         <strong>${escapeHtml(f.name)}</strong>
         <span>${pct}% off</span>
         <span class="flash-band-clock" data-ends="${escapeAttr(f.starts_at)}" data-seconds="1" data-prefix="Starts in ">Starts in ${timeLeftText(f.starts_at, true)}</span>
