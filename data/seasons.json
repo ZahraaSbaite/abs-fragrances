@@ -1,0 +1,2648 @@
+{
+ "generated": "2026-12-10",
+ "about": "Suggested seasons for each perfume. \"web\" = taken from fragrance sites and retailers (see url); \"notes\" = worked out from the perfume's listed notes because no reliable web source was found; \"none\" = needs a manual choice. Nothing here is applied until an admin reviews it in the dashboard (Seasons).",
+ "counts": {
+  "web": 151,
+  "notes": 97,
+  "none": 51
+ },
+ "items": {
+  "9pm-night-out-muem0mna": {
+   "name": "9PM Night Out",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/afnan-9-pm-night-out-eau-de-parfum",
+   "note": "wearers show no clear seasonal preference"
+  },
+  "afnan-9-am-femme-muelruhv": {
+   "name": "Afnan 9 Am Femme",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/afnan/afnan-9am-pour-femme/women-perfume"
+  },
+  "afnan-9-pm-elixir-muelv7fd": {
+   "name": "Afnan 9 PM Elixir",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/95017/afnan/9pm-elixir"
+  },
+  "afnan-9-pm-muelxpp6": {
+   "name": "Afnan 9 Pm",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/afnan-9pm-eau-de-parfum"
+  },
+  "afnan-9am-dive-for-man-vapo-100ml-edp-muelkrhx": {
+   "name": "Afnan 9am Dive For Man Vapo 100ml Edp",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/1825/afnan/9am-dive"
+  },
+  "afnan-9pm-rebel-man-muenao6t": {
+   "name": "Afnan 9pm Rebel Man",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/afnan/afnan-9pm-rebel/men-cologne"
+  },
+  "afnan-set-9pm-m-100ml-edp-200mlsg-250ml-deo-mueni714": {
+   "name": "AFNAN SET 9PM M (100ML EDP+200MLSG+250ML DEO)",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/afnan-9pm-eau-de-parfum",
+   "note": "same perfume as \"Afnan 9 Pm\""
+  },
+  "afnan-set-afnan-9am-dive-mueno6gx": {
+   "name": "Afnan SET AFNAN 9AM DIVE",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/1825/afnan/9am-dive",
+   "note": "same perfume as \"Afnan 9am Dive For Man Vapo 100ml Edp\""
+  },
+  "afnan-set-turathi-blue-90mledp-sg100ml-as100ml-muene268": {
+   "name": "AFNAN SET TURATHI BLUE (90MLEDP+SG100ML+AS100ML)",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.parfumo.com/Perfumes/Afnan_Perfumes/turathi-blue",
+   "note": "same perfume as \"Afnan Turathi Homme Blue Men\""
+  },
+  "afnan-supermacy-collector-s-edition-muemesdy": {
+   "name": "Afnan Supermacy Collector's Edition",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/products/supremacy-collectors-edition-pour-homme-eau-de-parfum-spray-100ml-3-4-oz-by-afnan"
+  },
+  "afnan-supremacy-gala-women-muemig5q": {
+   "name": "Afnan Supremacy Gala Women",
+   "seasons": [
+    "Spring"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/afnan-supremacy-gala-eau-de-parfum"
+  },
+  "afnan-supremacy-in-heaven-muemlj7i": {
+   "name": "Afnan Supremacy In Heaven",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/fragrances/4825/afnan/supremacy-in-heaven"
+  },
+  "afnan-supremacy-not-only-intense-muempx9f": {
+   "name": "Afnan Supremacy Not Only Intense",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "afnan-supremacy-not-only-intense-muemsj8m": {
+   "name": "Afnan Supremacy Not Only Intense",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "afnan-supremacy-pink-muemuvj2": {
+   "name": "Afnan Supremacy Pink",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/afnan-supremacy-pink-eau-de-parfum"
+  },
+  "afnan-supremacy-purple-muemxr51": {
+   "name": "Afnan Supremacy Purple",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "afnan-supremacy-silver-men-muen05gl": {
+   "name": "Afnan Supremacy Silver Men",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & floral)"
+  },
+  "afnan-supremacy-tapis-rouge-women-muen2wjo": {
+   "name": "Afnan Supremacy Tapis Rouge Women",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity)"
+  },
+  "afnan-turathi-homme-blue-men-muen6y9j": {
+   "name": "Afnan Turathi Homme Blue Men",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.parfumo.com/Perfumes/Afnan_Perfumes/turathi-blue"
+  },
+  "ajwad-mubxdhnb": {
+   "name": "AJWAD",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-ajwad/women-perfume"
+  },
+  "ajwad-pink-to-pink-by-lattafa-mxc9h5ua": {
+   "name": "Ajwad Pink to Pink by Lattafa",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-ca/collections/shop-lattafa/products/ajwad-pink-to-pink-edp-60ml-2-04-oz-by-lattafa-enchanting-and-royal-scents-long-lasting-perfumes-for-men-women"
+  },
+  "al-wisam-day-rasasi-mubpyfw6": {
+   "name": "Al Wisam Day Rasasi",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://om.rasasistore.com/products/al-wisam-day"
+  },
+  "alhambra-la-rouge-barouqe-mufpblph": {
+   "name": "ALHAMBRA LA ROUGE BAROUQE",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & woody)"
+  },
+  "ana-abyad-mubq9he8": {
+   "name": "Ana abyad",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-ana-abiyedh-eau-de-parfum"
+  },
+  "ana-abyad-poudre-o-mucu6w6z": {
+   "name": "ANA ABYAD POUDRE -O",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-ana-abiyedh-poudree-eau-de-parfum"
+  },
+  "ana-abyad-rouge-mubqvowh": {
+   "name": "ANA ABYAD ROUGE",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://sensabeauty.com/products/lattafa-ana-abiyedh-rouge-edp"
+  },
+  "ana-al-abyad-coral-mubsl9mc": {
+   "name": "ANA AL ABYAD CORAL",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/ana-abiyed-coral/men-cologne"
+  },
+  "angham-second-song-eau-de-parfum-for-women-musmktyc": {
+   "name": "🎶 Angham Second Song – Eau de Parfum for Women",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-angham-second-song-perfume"
+  },
+  "ansam-gold-mubweuwh": {
+   "name": "ANSAM GOLD",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-ansaam-gold-eau-de-parfum"
+  },
+  "ansam-silver-mubxawqv": {
+   "name": "ANSAM SILVER",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/ansaam-silver-lattafa"
+  },
+  "aqua-hour-bath-body-works-munaldio": {
+   "name": "Aqua Hour Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "arrogate-pink-diva-eau-de-parfum-for-women-mujx0n1h": {
+   "name": "Arrogate Pink Diva Eau de Parfum for Women",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "asad-black-mubycwrd": {
+   "name": "ASAD BLACK",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-asad-eau-de-parfum",
+   "note": "listed notes match original Asad"
+  },
+  "asad-zanzibar-mucs1spr": {
+   "name": "ASAD ZANZIBAR",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-asad-zanzibar-eau-de-parfum"
+  },
+  "assaf-arrogate-attacks-eau-de-parfum-spray-150ml-mujx6gb2": {
+   "name": "Assaf Arrogate Attacks Eau de Parfum Spray 150ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "assaf-arrogate-comete-eau-de-parfum-unisex-200ml-mw57ownr": {
+   "name": "Assaf Arrogate Comete Eau de Parfum Unisex 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "assaf-arrogate-strike-black-eau-de-parfum-spray-125ml-mw57ies7": {
+   "name": "Assaf Arrogate Strike Black Eau de Parfum Spray 125ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "assaf-dangerous-arrogate-eau-de-parfum-unisex-200ml-mw57c3t4": {
+   "name": "Assaf Dangerous Arrogate Eau de Parfum Unisex 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus)"
+  },
+  "assaf-frankel-aventus-black-elixir-eau-de-parfum-200ml-mujwqg1z": {
+   "name": "Assaf Frankel Aventus Black Elixir Eau De Parfum 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fresh)"
+  },
+  "assaf-frankel-bleu-elixir-eau-de-parfum-spray-200ml-mujwl8ro": {
+   "name": "Assaf Frankel Bleu Elixir Eau de Parfum Spray 200ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & spicy)"
+  },
+  "assaf-frankel-silver-eau-de-parfum-for-men-200ml-muk1otuz": {
+   "name": "Assaf Frankel Silver Eau de Parfum for Men 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fresh)"
+  },
+  "assaf-gris-erik-eau-de-parfum-unisex-100ml-muk21z51": {
+   "name": "Assaf Gris Erik Eau de Parfum Unisex 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "assaf-miss-flora-eau-de-parfum-for-women-200ml-muk1xzvv": {
+   "name": "Assaf Miss Flora Eau de Parfum for Women 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "assaf-miss-sakura-eau-de-parfum-for-women-200ml-muk1tsux": {
+   "name": "Assaf Miss Sakura Eau de Parfum for Women 200ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "assaf-pink-queen-edp-200-ml-floral-fruity-musk-perfume-mujxciab": {
+   "name": "Assaf Pink Queen EDP 200 ml Floral Fruity Musk Perfume",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & floral)"
+  },
+  "assaf-wild-colt-bakhour-vapo-150ml-edp-mujwwis2": {
+   "name": "Assaf Wild Colt Bakhour Vapo 150ml Edp",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy & fruity)"
+  },
+  "assaf-wild-colt-eau-de-parfum-unisex-200ml-muk1jz61": {
+   "name": "Assaf Wild Colt Eau de Parfum Unisex 200ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (amber & warm)"
+  },
+  "atlas-lattafa-mucs8n1x": {
+   "name": "Atlas Lattafa",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-atlas-eau-de-parfum"
+  },
+  "aura-pegasus-collection-mw57wt0e": {
+   "name": "Aura – Pegasus Collection",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "azzure-oud-french-avenue-mucvayxt": {
+   "name": "Azzure Oud French Avenue",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/french-avenue-azzure-oud-eau-de-parfum"
+  },
+  "badea-al-oud-white-muctcj8b": {
+   "name": "BADEA AL OUD WHITE",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/badee-al-oud-honor-glory-lattafa",
+   "note": "Honor & Glory (white bottle)"
+  },
+  "badea-oud-pink-mucubiie": {
+   "name": "BADEA OUD PINK",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "badee-al-oud-amethyst-muctqvlm": {
+   "name": "BADEE AL OUD AMETHYST",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-badee-al-oud-amethyst/women-perfume"
+  },
+  "badee-al-oud-for-glory-mucthu70": {
+   "name": "BADEE AL OUD FOR GLORY",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-oud-for-glory-badee-al-oud-perfume"
+  },
+  "badee-al-oud-sublime-mucu17ww": {
+   "name": "BADEE AL OUD SUBLIME",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-badee-al-oud-sublime-cologne"
+  },
+  "bath-and-body-covered-in-roses-munar4ob": {
+   "name": "Bath and Body Covered in Roses",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-and-body-works-chasing-fireflies-body-splash-mun96v13": {
+   "name": "Bath and Body Works Chasing Fireflies Body Splash",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-blush-cardigan-fine-fragrance-mist-236ml-mun9et4g": {
+   "name": "Bath & Body Works Blush Cardigan Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-bright-christmas-morning-fine-fragrance-mist-236ml-mun92x46": {
+   "name": "Bath & Body Works Bright Christmas Morning Fine Fragrance Mist – 236ml",
+   "seasons": [
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.bbwinc.com/media/stories/bath-body-works-unwraps-holiday-magic-with-new-seasonal-collections",
+   "note": "part of the brand's holiday collection"
+  },
+  "bath-body-works-butterfly-fine-fragrance-mist-236ml-mun9i58g": {
+   "name": "Bath & Body Works Butterfly Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-calypso-clementine-fine-fragrance-mist-236ml-mun9qxzz": {
+   "name": "Bath & Body Works Calypso Clementine Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-fine-fragrance-mist-luminous-mun9juic": {
+   "name": "Bath & Body Works - Fine Fragrance Mist Luminous",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-gingham-all-american-fine-fragrance-mist-236ml-mun9vk7n": {
+   "name": "Bath & Body Works Gingham All-American Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-gingham-all-american-fine-fragrance-mist-236ml-mun9wmcw": {
+   "name": "Bath & Body Works Gingham All-American Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-gingham-fresh-fine-fragrance-mist-236ml-mun9do9w": {
+   "name": "Bath & Body Works Gingham Fresh Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-into-the-wild-fine-fragrance-mist-236ml-mun9cb2l": {
+   "name": "Bath & Body Works Into The Wild Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-pearberry-fine-fragrance-mist-236ml-mun9b1ea": {
+   "name": "Bath & Body Works Pearberry Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-pink-obsessed-fine-fragrance-muna616k": {
+   "name": "Bath & Body Works Pink Obsessed Fine Fragrance",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-strawberry-pound-cake-fine-fragrance-mist-236ml-mun9g6hv": {
+   "name": "Bath & Body Works Strawberry Pound Cake Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-sunshine-mimosa-fine-fragrance-mist-236ml-mun984b5": {
+   "name": "Bath & Body Works Sunshine Mimosa Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-sweetheart-cherry-fine-fragrance-mist-236ml-mun99o14": {
+   "name": "Bath & Body Works Sweetheart Cherry Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-velvet-sugar-fine-fragrance-mist-236ml-mun902fl": {
+   "name": "Bath & Body Works Velvet Sugar Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-viva-vanilla-fine-fragrance-mist-236ml-mun8pven": {
+   "name": "Bath & Body Works Viva Vanilla Fine Fragrance Mist – 236ml",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "bath-body-works-waikiki-beach-coconut-fine-fragrance-mist-236ml-mun9pwgy": {
+   "name": "Bath & Body Works Waikiki Beach Coconut Fine Fragrance Mist – 236ml",
+   "seasons": [
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.sheknows.com/living/articles/2954183/bath-and-body-works-summer-scents/"
+  },
+  "bath-body-works-you-re-cheeky-fine-fragrance-mist-body-cream-set-mun91ikz": {
+   "name": "Bath & Body Works You’re Cheeky Fine Fragrance Mist & Body Cream Set",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "belle-bath-body-works-munb03qt": {
+   "name": "Belle Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "blue-lady-muk4pc7k": {
+   "name": "Blue lady",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/collections/rasasi-perfumes/products/occidental-3-piece-edp-women-collection-blue-lady-1-3oz-emotion-1-7oz-hope-1-7oz"
+  },
+  "brightest-bloom-bath-body-works-mun9ufde": {
+   "name": "Brightest Bloom Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "chahine-latafa-o-mucpzyxe": {
+   "name": "CHAHINE LATAFA -O",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & spicy)"
+  },
+  "chasing-fireflies-bath-body-works-munb2k7v": {
+   "name": "Chasing Fireflies Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "chasing-fireflies-bath-body-works-munb3nhi": {
+   "name": "Chasing Fireflies Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "chocola-addict-eau-de-parfum-french-avenue-mue54pul": {
+   "name": "Chocola Addict Eau de Parfum - French Avenue",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (amber & warm)"
+  },
+  "coconut-lime-verbena-bath-body-works-munawh06": {
+   "name": "Coconut Lime Verbena Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "costa-rica-pink-pineapple-bath-and-body-works-munaf0tc": {
+   "name": "Costa Rica Pink Pineapple Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "daarej-aurelia-muk3tnsn": {
+   "name": "Daarej Aurelia",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-ca/products/daarej-aurelia-eau-de-parfum-spray-100ml-3-4-oz-by-rasasi"
+  },
+  "daarej-verve-muk3x03s": {
+   "name": "Daarej verve",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://rasasistore.com/products/dareej-verve"
+  },
+  "darej-extrait-pour-homme-mubpw4ul": {
+   "name": "DAREJ EXTRAIT POUR HOMME",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy & gourmand)"
+  },
+  "dark-kiss-bath-body-works-mun9mgcj": {
+   "name": "Dark Kiss Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "dark-velvet-oud-bath-body-works-munab0lm": {
+   "name": "Dark Velvet Oud Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "dynasty-lattafa-mubqsxzr": {
+   "name": "DYNASTY LATTAFA",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-dynasty-eau-de-parfum"
+  },
+  "eajazi-latafa-o-mucr7s19": {
+   "name": "EAJAZI LATAFA -O",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-ejaazi/men-cologne"
+  },
+  "eau-de-parfum-lynked-forever-100ml-par-afnan-muema38n": {
+   "name": "Eau de Parfum Lynked Forever 100ml par Afnan",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://emiratesoud.co.uk/products/lynked-forever-afnan"
+  },
+  "eclaire-banoffi-eau-de-parfum-100ml-mubwutv1": {
+   "name": "Eclaire Banoffi Eau de Parfum - 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/eclaire-banoffi-lattafa"
+  },
+  "eclaire-mubr44jf": {
+   "name": "ECLAIRE",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragplace.com/fragrances/31753/lattafa-perfumes/eclaire"
+  },
+  "eclaire-pistachio-lattafa-mucpetqy": {
+   "name": "Eclaire pistachio Lattafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-eclaire-pistache-eau-de-parfum"
+  },
+  "eclat-de-lune-eau-de-parfum-for-women-100ml-mufnlv0y": {
+   "name": "Eclat De Lune Eau de Parfum for Women - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "ejaazi-intensive-silver-mucu3vg6": {
+   "name": "EJAAZI INTENSIVE SILVER",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://frgxstaging6.fragrancex.com/products/lattafa/lattafa-ejaazi-intensive-silver-perfume"
+  },
+  "fakher-latafa-gold-mubyfkun": {
+   "name": "FAKHER LATAFA GOLD",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/fakhar-gold-extrait-lattafa"
+  },
+  "fakher-latafa-gold-white-mubxr5gw": {
+   "name": "FAKHER LATAFA GOLD WHITE",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "fakher-lattafa-pride-mubxytr6": {
+   "name": "Fakher Lattafa - Pride",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://myperfumeshop.com.au/blogs/perfume/lattafa-fakhar-black-edp-review-the-fragrance-of-timeless-masculinity",
+   "note": "listed notes match Fakhar Black"
+  },
+  "floral-fantasy-bath-and-body-works-muna4azx": {
+   "name": "Floral Fantasy Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "forbidden-love-eau-de-parfum-for-women-80ml-mufnqtox": {
+   "name": "Forbidden Love Eau de Parfum for Women   80ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "forever-red-bath-body-works-muna2vxt": {
+   "name": "Forever Red Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "fragrance-world-amber-d-or-eau-de-parfum-100ml-mue3tqjg": {
+   "name": "Fragrance World Amber D’OR Eau de Parfum -100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity)"
+  },
+  "fragrance-world-french-avenue-irida-extrait-de-parfum-for-women-mue3p2t0": {
+   "name": "Fragrance World French Avenue Irida Extrait De Parfum For Women",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & amber & warm)"
+  },
+  "french-avenu-liquid-brun-mucv0p2h": {
+   "name": "FRENCH AVENU LIQUID BRUN",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/collections/swiss-arabian/products/liquid-brun-eau-de-parfum-spray-100ml-3-4-oz-by-french-avenue"
+  },
+  "french-avenue-an-equestrian-series-olena-eau-de-parfum-100ml-mue4wqi9": {
+   "name": "French Avenue An Equestrian Series Olena Eau de Parfum 100ML",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus)"
+  },
+  "french-avenue-arsh-extrait-de-parfum-100ml-mue4sjrv": {
+   "name": "French Avenue Arsh Extrait de Parfum 100ML",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & musky)"
+  },
+  "french-avenue-luscious-aromatic-female-perfume-100ml-mue2ygvq": {
+   "name": "French Avenue Luscious Aromatic Female Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & gourmand)"
+  },
+  "french-avenue-nectare-extradose-mue2r09w": {
+   "name": "French Avenue Nectare Extradose",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/french-avenue-nectare-extradose-extrait-de-parfum"
+  },
+  "french-avenue-nectare-extradose-mue2rvqd": {
+   "name": "French Avenue Nectare Extradose",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/french-avenue-nectare-extradose-extrait-de-parfum",
+   "note": "same perfume as \"French Avenue Nectare Extradose\""
+  },
+  "french-avenue-obsidian-extrait-de-parfum-100ml-mue40ezl": {
+   "name": "French Avenue Obsidian Extrait de Parfum 100ML",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (amber & warm)"
+  },
+  "french-avenue-pinnace-noir-eau-de-parfum-100ml-mue48rhs": {
+   "name": "French Avenue Pinnace Noir Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "french-avenue-pinnace-white-eau-de-parfum-100ml-mue4d5am": {
+   "name": "French Avenue Pinnace White Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus)"
+  },
+  "french-avenue-safari-breeze-eau-de-parfum-100ml-mue3309n": {
+   "name": "French Avenue Safari Breeze Eau de Parfum 100ML",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & gourmand)"
+  },
+  "french-avenue-sh-mallow-fluff-eau-de-parfum-100ml-mue51450": {
+   "name": "French Avenue Sh’Mallow Fluff Eau de Parfum 100ML",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "french-avenue-sultan-the-conqueror-eau-de-parfum-100ml-mue3e1mk": {
+   "name": "French Avenue Sultan The Conqueror Eau de Parfum 100ML",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "french-avenue-sultan-the-founder-unisex-perfume-100ml-mue3iyv6": {
+   "name": "French Avenue Sultan The Founder Unisex Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (oud & musky)"
+  },
+  "french-avenue-sultana-the-joyful-eau-de-parfum-100ml-mue37m42": {
+   "name": "French Avenue Sultana the Joyful Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity)"
+  },
+  "french-avenue-thunder-eau-de-parfum-100ml-mue44z77": {
+   "name": "French Avenue Thunder Eau de Parfum 100ML",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "french-avenue-veneno-bianco-eau-de-parfum-100ml-mue4ha36": {
+   "name": "French Avenue Veneno Bianco Eau de Parfum 100ML",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/french-avenue-veneno-bianco-eau-de-parfum"
+  },
+  "french-avenue-veneno-scarlet-edp-for-women-and-men-3-4-fl-oz-100ml-mue4nwcf": {
+   "name": "French Avenue Veneno Scarlet EDP For Women and Men 3.4 Fl Oz/100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/french-avenue-veneno-scarlet-eau-de-parfum"
+  },
+  "gingham-bath-body-works-munadr76": {
+   "name": "Gingham Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "gingham-gorgeous-fine-fragrance-mist-munb5od2": {
+   "name": "Gingham Gorgeous Fine Fragrance Mist",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "glacier-bella-eau-de-parfum-100ml-muj45xvx": {
+   "name": "Glacier Bella Eau de Parfum - 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "glacier-ultra-eau-de-parfum-100ml-mufofpzz": {
+   "name": "Glacier Ultra Eau de Parfum - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fresh)"
+  },
+  "golden-eclipse-bath-and-body-works-mun9nksc": {
+   "name": "Golden Eclipse Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "hawas-black-mu9tkjjr": {
+   "name": "HAWAS BLACK",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/hawas-black/men-cologne"
+  },
+  "hawas-diva-mu90o159": {
+   "name": "HAWAS DIVA",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/rasasi/hawas-diva-perfume"
+  },
+  "hawas-eclat-mu9tcvzo": {
+   "name": "HAWAS ECLAT",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/hawas-eclat/women-perfume"
+  },
+  "hawas-elixir-mu908box": {
+   "name": "HAWAS ELIXIR",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/rasasi-hawas-elixir-eau-de-parfum"
+  },
+  "hawas-fire-mu90re94": {
+   "name": "HAWAS FIRE",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragplace.com/fragrances/94414/rasasi/hawas-fire"
+  },
+  "hawas-for-him-mu9twurh": {
+   "name": "HAWAS FOR HIM",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/blog/best-rasasi-perfumes/"
+  },
+  "hawas-ice-mu8zx0s3": {
+   "name": "Hawas ice",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/rasasi-hawas-ice-eau-de-parfum"
+  },
+  "hawas-kobra-mu90df85": {
+   "name": "HAWAS KOBRA",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/94931/rasasi/hawas-kobra",
+   "note": "user reviews: all seasons"
+  },
+  "hawas-malibu-mu90izlj": {
+   "name": "HAWAS MALIBU",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/hawas-malibu-rasasi"
+  },
+  "hawas-venom-mue6uis2": {
+   "name": "HAWAS VENOM",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/rasasi-hawas-venom/men-cologne"
+  },
+  "hawas-women-eau-de-parfum-100ml-mue65e0b": {
+   "name": "Hawas Women - Eau de Parfum 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/collections/hawas-all-collection/products/hawas-for-women-enhance-your-inner-beauty-with-this-best-scent-for-women"
+  },
+  "hayaati-al-malaki-mubys3mr": {
+   "name": "HAYAATI AL MALAKI",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/hayaati-al-maleky-lattafa",
+   "note": "same perfume as \"Hayaati Al Maleky Eau De Parfum 100ml by Lattafa\""
+  },
+  "hayaati-al-maleky-eau-de-parfum-100ml-by-lattafa-mubykiwa": {
+   "name": "Hayaati Al Maleky Eau De Parfum 100ml by Lattafa",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/hayaati-al-maleky-lattafa"
+  },
+  "hayaati-black-mucqfr0o": {
+   "name": "HAYAATI Black",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.lattafaindia.com/products/hayati-black",
+   "note": "brand: everyday wear across all seasons"
+  },
+  "hayaati-pink-mucrg9me": {
+   "name": "HAYAATI PINK",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "her-confession-lattafa-mubxk1tu": {
+   "name": "Her Confession Lattafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/her-confession-lattafa"
+  },
+  "his-confession-mucp2xa6": {
+   "name": "HIS CONFESSION",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-his-confession-eau-de-parfum"
+  },
+  "ibraq-mini-diamond-black-box-muk2l7yh": {
+   "name": "IBRAQ Mini Diamond Black Box",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "ibraq-musk-collection-gift-set-12-10ml-mujvq9bh": {
+   "name": "IBRAQ musk collection Gift Set 12×10ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (musky & fruity)"
+  },
+  "if-you-musk-bath-body-works-munav4e4": {
+   "name": "If You Musk Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "in-the-stars-bath-and-body-works-munaprid": {
+   "name": "In The Stars Bath And Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "into-the-night-bath-body-works-mun8xoka": {
+   "name": "Into The Night Bath & Body Works",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/bath-and-body-works/into-the-night-perfume"
+  },
+  "japanese-cherry-blossom-bath-body-works-muna7fdw": {
+   "name": "Japanese Cherry Blossom Bath & Body Works",
+   "seasons": [
+    "Spring"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/bath-and-body-works/japanese-cherry-blossom-perfume",
+   "note": "brand markets it year-round"
+  },
+  "jean-lowe-vibe-eau-de-parfum-for-women-men-100ml-muj4irkh": {
+   "name": "Jean Lowe Vibe Eau de Parfum for Women & Men - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus)"
+  },
+  "jorge-di-profumo-aqua-eau-de-parfum-for-men-100ml-mufok21g": {
+   "name": "Jorge di Profumo Aqua Eau de Parfum for Men - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & citrus)"
+  },
+  "jorge-di-profumo-mufot3io": {
+   "name": "JORGE DI PROFUMO",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/maison-alhambra-jorge-di-profumo-eau-de-parfum"
+  },
+  "kaed-al-forsan-muctykgf": {
+   "name": "KAED AL FORSAN",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.parfumo.com/Perfumes/Lattafa/qaed-al-fursan"
+  },
+  "kaed-al-forsan-untamed-lattafa-muby5ivw": {
+   "name": "KAED AL FORSAN UNTAMED Lattafa",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.jameela.my/perfumes//qaed-al-fursan-untamed",
+   "note": "same perfume as \"Lattafa - Qaed Al Fursan Untamed\""
+  },
+  "khamra-qahwa-latafa-mubsfvky": {
+   "name": "KHAMRA QAHWA Latafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/28720/lattafa-perfumes/khamrah-qahwa"
+  },
+  "khamrah-mubsiwqc": {
+   "name": "Khamrah",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-khamrah-eau-de-parfum"
+  },
+  "kingsman-eau-de-parfum-for-men-100ml-muj42qd3": {
+   "name": "Kingsman Eau de Parfum for Men – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/maison-alhambra-kingsman-eau-de-parfum"
+  },
+  "latafa-asad-bourbon-mubxteej": {
+   "name": "LATAFA ASAD BOURBON",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-asad-bourbon-eau-de-parfum"
+  },
+  "latafa-athere-o-mucsiq7j": {
+   "name": "LATAFA ATHERE -O",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-atheeri-eau-de-parfum"
+  },
+  "latafa-fakhar-women-mucpxm5h": {
+   "name": "LATAFA FAKHAR WOMEN",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "latafa-oud-mood-mucq3xck": {
+   "name": "LATAFA OUD MOOD",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-oud-mood/women-perfume"
+  },
+  "latafa-pride-nebras-mucr0gv3": {
+   "name": "LATAFA PRIDE NEBRAS",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-pride-nebras/men-cologne"
+  },
+  "latafa-rave-now-o-mubqxo7v": {
+   "name": "LATAFA RAVE NOW -O",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-rave-now-cologne"
+  },
+  "latafa-sheikh-al-shuyukh-luxe-mucslzhi": {
+   "name": "LATAFA SHEIKH AL SHUYUKH LUXE",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/sheikh-al-shuyukh-luxe-edition-perfume"
+  },
+  "lattafa-ana-abiyadh-eau-de-parfum-60ml-mucrwps1": {
+   "name": "Lattafa Ana Abiyadh Eau De Parfum 60ML",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-ana-abiyedh-eau-de-parfum",
+   "note": "same perfume as \"Ana abyad\""
+  },
+  "lattafa-angham-o-mubqdu5k": {
+   "name": "LATTAFA ANGHAM -O",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-angham-perfume"
+  },
+  "lattafa-asad-elixir-eau-de-parfum-100-ml-for-men-mwkxxpmj": {
+   "name": "Lattafa Asad Elixir Eau de Parfum 100 mL (For Men)",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/fragrances/95050/lattafa-perfumes/asad-elixir"
+  },
+  "lattafa-cupcake-berry-on-top-mubqqrms": {
+   "name": "Lattafa -Cupcake Berry On Top",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-gourmand-berry-on-top/women-perfume"
+  },
+  "lattafa-cupcake-choco-overdose-mubxn5uc": {
+   "name": "Lattafa -Cupcake Choco Overdose",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-choco-overdose-eau-de-parfum"
+  },
+  "lattafa-cupcake-cookie-crave-mubxw0e7": {
+   "name": "Lattafa -Cupcake Cookie Crave",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "lattafa-cupcake-mallow-madness-give-me-gourmand-mubqjxqd": {
+   "name": "LATTAFA CUPCAKE MALLOW MADNESS GIVE ME GOURMAND",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "lattafa-cupcake-vanilla-freak-mubqmcu7": {
+   "name": "Lattafa -Cupcake Vanilla Freak",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-vanilla-freak-eau-de-parfum"
+  },
+  "lattafa-cupcake-whipped-pleasure-mubr1vk6": {
+   "name": "Lattafa -Cupcake Whipped Pleasure",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "lattafa-hayaati-gold-elixir-mubqoqgq": {
+   "name": "Lattafa - Hayaati Gold Elixir",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-hayaati-gold-elixir-extrait-de-parfum"
+  },
+  "lattafa-lail-maleki-eau-de-parfum-100ml-mucqd4jy": {
+   "name": "Lattafa Lail Maleki Eau De Parfum 100Ml",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.jameela.my/perfumes//lail-maleki"
+  },
+  "lattafa-lail-maleki-moroccan-blue-mucprepu": {
+   "name": "Lattafa Lail Maleki Moroccan Blue",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-lail-maleki-moroccan-blue-eau-de-parfum"
+  },
+  "lattafa-mayar-cherry-intense-perfume-mun0hjfs": {
+   "name": "Lattafa Mayar Cherry Intense Perfume",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-mayar-cherry-intense-eau-de-parfum"
+  },
+  "lattafa-pride-art-of-universe-mubwk062": {
+   "name": "LATTAFA - PRIDE ART OF UNIVERSE",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.jameela.my/perfumes//art-of-universe"
+  },
+  "lattafa-qaed-al-fursan-unlimited-muby2nmd": {
+   "name": "Lattafa - Qaed Al Fursan Unlimited",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/6031/lattafa-perfumes/qaed-al-fursan-unlimited"
+  },
+  "lattafa-qaed-al-fursan-untamed-mubqzscf": {
+   "name": "Lattafa - Qaed Al Fursan Untamed",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.jameela.my/perfumes//qaed-al-fursan-untamed"
+  },
+  "lattafa-ramz-lattafa-gold-mubwa6di": {
+   "name": "Lattafa - Ramz Lattafa Gold",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-ramz-gold/women-perfume"
+  },
+  "lattafa-ramz-lattafa-silver-men-perfume-100ml-mucqpqi6": {
+   "name": "Lattafa Ramz Lattafa Silver Men Perfume - 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/ramz-silver-lattafa"
+  },
+  "lattafa-rave-now-women-mubxg1vy": {
+   "name": "Lattafa - Rave Now Women",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-rave-now-woman-eau-de-parfum"
+  },
+  "lattafa-sheikh-shuyukh-supreme-eau-de-parfum-100ml-mucpm61n": {
+   "name": "Lattafa Sheikh Shuyukh Supreme Eau De Parfum 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/lattafa/lattafa-sheikh-al-shuyukh-supreme-cologne"
+  },
+  "lattafa-teriaq-mubqgmx1": {
+   "name": "Lattafa - Teriaq",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-teriaq-eau-de-parfum"
+  },
+  "lost-in-santal-bath-body-works-munattdz": {
+   "name": "Lost in Santal Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "loyal-to-you-bath-body-works-munak5qy": {
+   "name": "Loyal To You Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "lynked-afnan-muem512c": {
+   "name": "LYNKED AFNAN",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fresh)"
+  },
+  "maher-lattafa-mucrcd5y": {
+   "name": "MAHER LATTAFA",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-maahir-eau-de-parfum"
+  },
+  "maher-muct6wxb": {
+   "name": "MAHER",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-maahir-eau-de-parfum",
+   "note": "same perfume as \"MAHER LATTAFA\""
+  },
+  "maison-al-hambra-avant-eau-de-parfum-100ml-mufmhr9q": {
+   "name": "Maison Al Hambra Avant Eau De Parfum - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fresh)"
+  },
+  "maison-al-hambra-glacier-bold-bold-fragrance-mufnu65l": {
+   "name": "Maison Al Hambra Glacier Bold: Bold Fragrance,",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody & fresh)"
+  },
+  "maison-al-hambra-glacier-gold-mufo3bv7": {
+   "name": "Maison Al Hambra Glacier Gold",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "maison-al-hambra-jorge-di-profumo-deep-blue-aquatic-fragrance-mufoooab": {
+   "name": "Maison Al Hambra Jorge Di Profumo Deep Blue Aquatic Fragrance",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/maison-alhambra/maison-alhambra-jorge-di-profumo-deep-blue/men-cologne"
+  },
+  "maison-al-hambra-l-intrude-eau-de-parfum-premium-fragrance-muj1nrl1": {
+   "name": "Maison Al Hambra L'Intrude Eau de Parfum - Premium Fragrance",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & spicy)"
+  },
+  "maison-al-hambra-la-voie-eau-de-parfum-premium-fragrance-muj4ah3v": {
+   "name": "Maison Al Hambra La Voie Eau de Parfum: Premium Fragrance",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & floral)"
+  },
+  "maison-al-hambra-luminous-sahara-parfums-de-marly-perseus-muir7y73": {
+   "name": "Maison Al Hambra luminous sahara - Parfums de Marly Perseus",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/maison-alhambra/maison-alhambra-luminous-sahara/women-perfume"
+  },
+  "maison-al-hambra-salvo-elixir-intense-long-lasting-fragrance-muj2nuxk": {
+   "name": "Maison Al Hambra Salvo Elixir: Intense, Long-Lasting Fragrance",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy)"
+  },
+  "maison-alhambra-athena-eau-de-parfum-for-women-100ml-ltf-athena-100-mufm95jt": {
+   "name": "Maison Alhambra Athena Eau de Parfum for Women 100ml | LTF-ATHENA-100",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "maison-alhambra-black-origami-eau-de-parfum-mufmq0kd": {
+   "name": "Maison Alhambra Black Origami Eau de Parfum",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "maison-alhambra-c-leste-eau-de-parfum-maison-alhambra-mufmtsfw": {
+   "name": "MAISON ALHAMBRA Céleste Eau de Parfum - Maison Alhambra",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/maison-alhambra-celeste-eau-de-parfum",
+   "note": "wearers: no seasonal preference"
+  },
+  "maison-alhambra-chants-tenderina-eau-de-parfum-maison-alhambra-mufmxq99": {
+   "name": "MAISON ALHAMBRA Chants Tenderina Eau de Parfum - Maison Alhambra",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "maison-alhambra-como-moiselle-eau-de-parfum-for-women-100ml-mufn2fzy": {
+   "name": "Maison Alhambra Como Moiselle Eau de Parfum for Women 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & floral)"
+  },
+  "maison-alhambra-coral-blush-mufn89g1": {
+   "name": "Maison Alhambra Coral Blush",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & woody)"
+  },
+  "maison-alhambra-daring-blue-mufnc23s": {
+   "name": "Maison Alhambra daring blue",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & woody)"
+  },
+  "maison-alhambra-decadent-dream-for-her-mufnhdlr": {
+   "name": "Maison Alhambra Decadent Dream for Her",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "maison-alhambra-glacier-heaven-eau-de-parfum-100-ml-unisex-musmps0g": {
+   "name": "Maison Alhambra Glacier Heaven Eau de Parfum 100 mL – Unisex",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & fruity)"
+  },
+  "maison-alhambra-jubilant-noir-men-perfume-100ml-mufozryj": {
+   "name": "Maison Alhambra Jubilant Noir Men Perfume - 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy & leather)"
+  },
+  "maison-alhambra-jubilant-oro-women-perfume-100ml-mufp3rh4": {
+   "name": "Maison Alhambra Jubilant Oro Women Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fresh)"
+  },
+  "maison-alhambra-la-vivacit-eau-de-parfum-for-women-100ml-mufp73t8": {
+   "name": "MAISON ALHAMBRA La Vivacité Eau de Parfum for Women – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & gourmand)"
+  },
+  "maison-alhambra-leonie-for-her-muircan4": {
+   "name": "Maison AlHambra Leonie for Her",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/maison-alhambra-leonie-eau-de-parfum",
+   "note": "wearers: no seasonal preference"
+  },
+  "maison-alhambra-narissa-et-moi-eau-de-parfum-for-women-100ml-muj1r9dq": {
+   "name": "Maison Alhambra Narissa et Moi Eau de Parfum for Women – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "maison-alhambra-no-2-men-eau-de-parfum-80ml-muj1u8j7": {
+   "name": "Maison Alhambra No. 2 Men Eau de Parfum – 80ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "maison-alhambra-pink-shimmer-secret-eau-de-parfum-100ml-muj21mts": {
+   "name": "Maison Alhambra Pink Shimmer Secret Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancenet.com/perfume/maison-alhambra/maison-alhambra-pink-shimmer-secret/eau-de-parfum"
+  },
+  "maison-alhambra-pink-shimmer-secret-intense-eau-de-parfum-100ml-muj1y9f8": {
+   "name": "Maison Alhambra Pink Shimmer Secret Intense Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/maison-alhambra/maison-alhambra-pink-shimmer-secret-intense/women-perfume"
+  },
+  "maison-alhambra-queenstown-pour-femme-intense-eau-de-parfum-100ml-muj2f3tq": {
+   "name": "Maison Alhambra Queenstown Pour Femme Intense Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & floral)"
+  },
+  "maison-alhambra-sceptre-bronzite-edp-100ml-eau-de-parfum-3-4oz-100-ml-unisex-muj310zi": {
+   "name": "Maison Alhambra Sceptre Bronzite EDP-100ML Eau de Parfum (3.4Oz) 100 ml Unisex",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & spicy)"
+  },
+  "maison-alhambra-summer-forever-eau-de-parfum-100ml-muj39pr4": {
+   "name": "Maison Alhambra Summer Forever Eau De Parfum – 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (amber & warm)"
+  },
+  "maison-alhambra-vogue-night-unisex-perfume-100ml-muj3lyk8": {
+   "name": "Maison Alhambra Vogue Night Unisex Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & floral)"
+  },
+  "maison-alhambra-vogue-rouge-100ml-eau-de-parfum-for-women-muj3pt3o": {
+   "name": "Maison Alhambra Vogue Rouge 100ml Eau de Parfum For Women",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "maison-alhambra-your-touch-for-women-eau-de-parfum-muj3suyf": {
+   "name": "Maison Alhambra Your Touch For Women Eau de Parfum",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus)"
+  },
+  "man-black-edition-by-maison-alhambra-muj4evbr": {
+   "name": "Man Black Edition by Maison Alhambra",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "mayar-mucrmpnz": {
+   "name": "MAYAR",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-mayar-eau-de-parfum"
+  },
+  "mini-diamond-collection-6-perfumes-10ml-each-muslpifk": {
+   "name": "Mini Diamond Collection – 6 Perfumes (10ml Each)",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "mohra-black-mucqt4y9": {
+   "name": "MOHRA BLACK",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-mohra-eau-de-parfum"
+  },
+  "musamam-intense-lattafa-mubx5as3": {
+   "name": "Musamam Intense Lattafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.lattafa.my/perfumes//musamam-intense/"
+  },
+  "musamam-latafa-o-mubwyido": {
+   "name": "MUSAMAM LATAFA -O",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-musamam-eau-de-parfum"
+  },
+  "musamam-white-intense-eau-de-parfum-unisex-mv15p9pm": {
+   "name": "Musamam White Intense — Eau de Parfum (Unisex)",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-musamam-white-intense-eau-de-parfum",
+   "note": "versatile, no clear seasonal preference"
+  },
+  "nebras-mucqiw0f": {
+   "name": "NEBRAS",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-pride-nebras/men-cologne",
+   "note": "same perfume as \"LATAFA PRIDE NEBRAS\""
+  },
+  "njdia-lattafa-mucp9go5": {
+   "name": "Njdia Lattafa",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-najdia-eau-de-parfum"
+  },
+  "perfect-in-pink-bath-body-works-mun9yt7d": {
+   "name": "Perfect in Pink Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "petra-lattafa-mucsgcyt": {
+   "name": "Petra lattafa",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.jameela.my/perfumes//lattafa-petra"
+  },
+  "philos-shine-by-maison-alhambra-muj2ae3u": {
+   "name": "Philos Shine by Maison Alhambra",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/products/philos-shine-eau-de-parfum-spray-100ml-3-4-oz-by-maison-alhambra"
+  },
+  "pink-tie-dye-bath-body-works-muna8x1l": {
+   "name": "Pink Tie Dye Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "pistachio-glaze-bath-and-body-works-munanvwc": {
+   "name": "Pistachio Glaze Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "platinum-bath-body-works-munaiyf1": {
+   "name": "Platinum Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "pride-leen-mucsbst1": {
+   "name": "PRIDE LEEN",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/lattafa/lattafa-pride-leen/women-perfume"
+  },
+  "princess-cinderella-bath-body-works-munaympu": {
+   "name": "Princess Cinderella Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "pure-wonder-bath-and-body-works-muna08qr": {
+   "name": "Pure Wonder Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "raghba-mucttwjh": {
+   "name": "RAGHBA",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-raghba-eau-de-parfum"
+  },
+  "rasasi-amber-alive-men-eau-de-parfum-100-ml-muk4c6qz": {
+   "name": "Rasasi Amber Alive Men Eau De Parfum 100 Ml.",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "rasasi-blue-men-perfume-100ml-muk4tx73": {
+   "name": "Rasasi Blue Men Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/rasasi/rasasi-blue-cologne",
+   "note": "retailers: year-round"
+  },
+  "rasasi-daarej-pour-homme-mubpfhx9": {
+   "name": "RASASI DAAREJ POUR HOMME",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/rasasi-daarej/men-cologne"
+  },
+  "rasasi-darej-pour-femme-mubpi1te": {
+   "name": "RASASI DAREJ POUR FEMME",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://perfumania.com/collections/rasasi-fragrances/products/daarej-pour-femme-eau-de-parfum"
+  },
+  "rasasi-emotion-pour-homme-eau-de-parfum-100ml-mubp8jmu": {
+   "name": "Rasasi Emotion Pour Homme Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/products/emotion-for-men-edp-100-ml-3-4-oz-by-rasasi"
+  },
+  "rasasi-enteash-edp-muk5irv0": {
+   "name": "Rasasi Enteash Edp",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy)"
+  },
+  "rasasi-entebaa-eau-de-parfum-pour-femme-100ml-muk60fbt": {
+   "name": "Rasasi Entebaa Eau De Parfum Pour Femme - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (fruity & floral)"
+  },
+  "rasasi-entebaa-men-perfume-100ml-muk62tnf": {
+   "name": "Rasasi Entebaa Men Perfume - 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/entebaa/men-cologne",
+   "note": "retailer: suits any season"
+  },
+  "rasasi-hawas-atlantis-for-him-eau-de-parfum-100ml-muk3fdmk": {
+   "name": "RASASI HAWAS ATLANTIS FOR HIM EAU DE PARFUM 100ML",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/rasasi-hawas-atlantis-eau-de-parfum",
+   "note": "leans warm weather; wearers find it works in any season"
+  },
+  "rasasi-hawas-chrome-eau-de-parfum-100ml-mue79p6a": {
+   "name": "Rasasi Hawas Chrome Eau de Parfum  100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/hawas-chrome-rasasi"
+  },
+  "rasasi-hawas-la-mer-eau-de-parfum-100-ml-for-men-mw6h1czr": {
+   "name": "Rasasi Hawas La Mer Eau de Parfum 100 mL – For Men",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/hawas-la-mer-rasasi"
+  },
+  "rasasi-hawas-london-mw6igkn1": {
+   "name": "Rasasi Hawas London",
+   "seasons": [
+    "Spring",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/rasasi-hawas-london-eau-de-parfum"
+  },
+  "rasasi-hawas-rouge-eau-de-parfum-for-women-100ml-si-passione-mue702vo": {
+   "name": "Rasasi Hawas Rouge Eau De Parfum For Women 100ml - si passione",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/rasasi/rasasi-hawas-rouge-perfume"
+  },
+  "rasasi-hawas-tropical-mw6gxd6r": {
+   "name": "Rasasi Hawas Tropical",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/hawas-tropical/men-cologne"
+  },
+  "rasasi-nafaeis-al-shaghaf-women-eau-de-parfum-100ml-muk573in": {
+   "name": "Rasasi Nafaeis Al Shaghaf Women Eau De Parfum 100ML",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-ca/collections/swiss-arabian/products/nafaeis-al-shaghaf-for-women-edp-100-ml-3-4oz-by-rasasi"
+  },
+  "rasasi-qasmat-rasana-mubpcktw": {
+   "name": "Rasasi Qasmat Rasana",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://rasasistore.com/products/qasamat-rasana",
+   "note": "brand store; base also carries into autumn"
+  },
+  "rasasi-ramez-women-mubp5j9l": {
+   "name": "RASASI RAMEZ WOMEN",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "rasasi-romance-women-perfume-45ml-muk52gfn": {
+   "name": "Rasasi Romance Women Perfume - 45ml",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/rasasi-romance/women-perfume"
+  },
+  "rasasi-royale-blue-women-perfume-50ml-muk4z9fe": {
+   "name": "Rasasi Royale Blue Women Perfume - 50ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "rasasi-secret-women-perfume-75ml-muk5dr81": {
+   "name": "Rasasi Secret Women Perfume - 75ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/products/secret-for-women-edp-75-ml-2-5-oz-by-rasasi"
+  },
+  "rasasi-shaghaf-pour-homme-eau-de-parfum-100ml-muk59pds": {
+   "name": "Rasasi Shaghaf Pour Homme Eau de Parfum – 100ml",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.parfumo.com/Perfumes/Rasasi/Shaghaf_pour_Homme"
+  },
+  "rasasi-shohra-men-edp-mubq1u8z": {
+   "name": "RASASI SHOHRA MEN EDP",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://perfumania.com/collections/rasasi-fragrances/products/shuhrah-pour-homme-eau-de-parfum"
+  },
+  "rasasi-shuhrah-opulence-muk5uxfv": {
+   "name": "Rasasi Shuhrah Opulence",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "rasasi-shuhrah-pour-femme-eau-de-parfum-100ml-muk5xljk": {
+   "name": "Rasasi Shuhrah Pour Femme Eau de Parfum – 100ml",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scentsangel.com/products/rasasi-shuhrah-pour-femme-eau-de-parfum-for-women"
+  },
+  "rue-broca-hooked-intensely-man-vapo-100ml-eau-de-parfum-edp-mue5piap": {
+   "name": "Rue Broca Hooked Intensely Man Vapo 100ml Eau De Parfum (EDP)",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy & woody)"
+  },
+  "rumz-al-rasasi-9325-pour-lui-mubp22kx": {
+   "name": "Rumz Al Rasasi 9325 Pour Lui",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.perfume.com/rasasi/rumz-al-rasasi-9325-pour-lui/men-cologne"
+  },
+  "salvo-100ml-eau-de-parfum-by-maison-alhambra-muj2kwmx": {
+   "name": "Salvo 100ml Eau de Parfum by Maison Alhambra",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.fragrancex.com/products/maison-alhambra/maison-alhambra-salvo-cologne"
+  },
+  "salvo-intense-100ml-edp-muj2tlvd": {
+   "name": "Salvo Intense - 100ml EDP",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & spicy)"
+  },
+  "seeing-rouge-bath-body-works-munasevs": {
+   "name": "Seeing Rouge Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "shuhra-elixir-men-mubq4mgu": {
+   "name": "Shuhra Elixir Men",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.intenseoud.com/en-gb/products/shuhrah-elixir-pour-homme-eau-de-parfum-spray-90ml-3-0-oz-by-rasasi-the-essence-of-modern-masculinity"
+  },
+  "shuhrah-avenoir-by-rasasi-muk5pxun": {
+   "name": "Shuhrah Avenoir by Rasasi",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://om.rasasistore.com/products/shuhrah-avenoir"
+  },
+  "so-candid-pour-femme-by-maison-alhambra-muj35sjo": {
+   "name": "So Candid Pour Femme by Maison Alhambra",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & gourmand)"
+  },
+  "spectre-ghost-french-avenue-mucv7tti": {
+   "name": "Spectre Ghost French Avenue",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy)"
+  },
+  "strawberry-snowflakes-bath-and-body-works-munag9rk": {
+   "name": "Strawberry Snowflakes Bath and Body Works",
+   "seasons": [
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.bbwinc.com/media/stories/bath-body-works-unwraps-holiday-magic-with-new-seasonal-collections",
+   "note": "part of the brand's holiday collection"
+  },
+  "submission-for-men-muk4gxu2": {
+   "name": "SUBMISSION For men",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody)"
+  },
+  "teriaq-intense-by-lattafa-perfumes-eau-de-parfum-100ml-unisex-mv161yo9": {
+   "name": "Teriaq Intense by Lattafa Perfumes Eau de Parfum – 100ml – Unisex",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/fragrances/94322/lattafa-perfumes/teriaq-intense"
+  },
+  "the-kingdom-lattafa-mucq8pla": {
+   "name": "The Kingdom Lattafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-the-kingdom-for-men-eau-de-parfum"
+  },
+  "the-white-cloud-eau-de-parfum-100-ml-unisex-muj3gzab": {
+   "name": "THE WHITE CLOUD – Eau de Parfum – 100 ML – Unisex",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (gourmand)"
+  },
+  "tobacco-collection-gift-set-abdul-samad-al-qurashi-ibraq-muk2sg2d": {
+   "name": "Tobacco Collection Gift Set – Abdul Samad Al Qurashi – IBRAQ",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (woody & spicy)"
+  },
+  "top-note-bergamot-heart-note-rose-base-notes-sandalwood-cedarwood-oakmoss-muk25n4m": {
+   "name": "Assaf Noble Intense Eau de Parfum Unisex 100ml",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & gourmand)"
+  },
+  "top-notes-saffron-bergamot-and-mandarinheart-notes-orange-blossom-green-apple-and-jasminebase-notes-warm-amber-balsamic-woods-and-creamy-vanilla-nuances-mubpqx2f": {
+   "name": "Rasasi Daarej Extrait Pour Homme",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (citrus & floral)"
+  },
+  "top-saffron-nutmeg-lavender-heart-agarwood-oud-patchouli-base-agarwood-oud-patchouli-musk-muctn5ax": {
+   "name": "Top: Saffron Nutmeg Lavender Heart: Agarwood (Oud Patchouli Base: Agarwood (Oud Patchouli Musk",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral)"
+  },
+  "vanilla-caf-bath-amp-body-works-mun9l0sa": {
+   "name": "Vanilla Café Bath &amp; Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "vanilla-romance-bath-body-works-munamlvp": {
+   "name": "Vanilla Romance Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "victoria-latafa-mucrjkvq": {
+   "name": "VICTORIA LATAFA",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-victoria-eau-de-parfum"
+  },
+  "victory-for-men-muk46ex2": {
+   "name": "Victory for men",
+   "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & woody)"
+  },
+  "vulcan-feu-french-avenue-mucv4fnd": {
+   "name": "Vulcan Feu French Avenue",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://whatscent.app/perfume/feu?hl=en",
+   "note": "member wear tags: mostly summer and spring"
+  },
+  "warm-vanilla-sugar-bath-body-works-mun95kes": {
+   "name": "Warm Vanilla Sugar Bath & Body Works",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/bath-body-works-warm-vanilla-sugar-eau-de-parfum"
+  },
+  "wicked-vanilla-woods-bath-and-body-works-mun9s4x9": {
+   "name": "Wicked Vanilla Woods Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "wicked-vanilla-woods-bath-and-body-works-mun9t3sd": {
+   "name": "Wicked Vanilla Woods Bath and Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "yara-candy-mucqw2wo": {
+   "name": "YARA CANDY",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://fragplace.com/en/fragrances/1430/lattafa-perfumes/yara-candy"
+  },
+  "yara-elixir-lattafa-mubyafku": {
+   "name": "Yara elixir Lattafa",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/yara-elixir-lattafa"
+  },
+  "yara-gift-set-4-muctey99": {
+   "name": "YARA GIFT SET *4",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (floral & fruity)"
+  },
+  "yara-pink-mubsvh4j": {
+   "name": "YARA PINK",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://scentverdict.com/perfume/lattafa-yara-eau-de-parfum"
+  },
+  "yara-tous-mucpudbp": {
+   "name": "Yara Tous",
+   "seasons": [
+    "Spring",
+    "Summer"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/yara-tous-lattafa"
+  },
+  "yara-white-mubyn4xs": {
+   "name": "YARA WHITE",
+   "seasons": [
+    "Spring",
+    "Autumn"
+   ],
+   "source": "web",
+   "url": "https://www.scento.com/perfumes/yara-moi-lattafa",
+   "note": "Yara Moi (white bottle)"
+  },
+  "you-re-the-one-bath-body-works-mun9ot0s": {
+   "name": "You're The One Bath & Body Works",
+   "seasons": [],
+   "source": "none",
+   "note": "No web source and no usable notes — please choose seasons by hand"
+  },
+  "your-touch-tobacco-by-maison-alhambra-muj3z1eq": {
+   "name": "Your Touch Tobacco by Maison Alhambra",
+   "seasons": [
+    "Autumn",
+    "Winter"
+   ],
+   "source": "notes",
+   "note": "No reliable web source found; suggested from its notes (spicy & gourmand)"
+  }
+ }
+}

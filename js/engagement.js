@@ -131,7 +131,9 @@ function clearLocalLists() {
 }
 
 // Small card used by both "Recently viewed" and "You may also like".
-function miniCardHTML(p) {
+// `why`: optional short reason it's suggested. (Call it as p => miniCardHTML(p) from .map,
+// or the array index would be passed as `why`.)
+function miniCardHTML(p, why = '') {
   const visual = productVisualHTML(p, 'font-size:2rem', 'width:100%;height:100%;object-fit:contain');
   return `
     <div class="mini-card" role="button" tabindex="0" data-product="${escapeAttr(p.id)}"
@@ -141,6 +143,7 @@ function miniCardHTML(p) {
       <div class="mini-card-brand">${escapeHtml(getBrandName(p.brand))}</div>
       <div class="mini-card-name">${escapeHtml(p.name)}</div>
       <div class="mini-card-price">${priceHTML(p)}</div>
+      ${typeof why === 'string' && why ? `<div class="mini-card-why">${escapeHtml(why)}</div>` : ''}
     </div>`;
 }
 
@@ -150,7 +153,7 @@ function renderRecentlyViewed() {
   if (!sec || !row) return;
   const items = getRecentlyViewed().map(id => PRODUCTS[id]).filter(Boolean).slice(0, 8);
   sec.hidden = items.length === 0;
-  row.innerHTML = items.map(miniCardHTML).join('');
+  row.innerHTML = items.map(p => miniCardHTML(p)).join('');
 }
 
 /* ─── Back-in-stock alert ("Notify me") ─── */
@@ -185,6 +188,15 @@ async function submitRestockForm(e) {
 }
 
 /* ─── You may also like ─── */
+// Uses the scent-profile engine (js/scent-profile.js) when the page loads it: shared
+// notes, scent character and price, each with a reason. Older fallback below otherwise.
+function getRelatedWithReasons(id, limit = 3) {
+  const base = PRODUCTS[id];
+  if (!base) return [];
+  if (typeof ScentProfile !== 'undefined') return ScentProfile.similar(base, { limit });
+  return getRelatedProducts(id, limit).map(p => ({ p, reasons: [] }));
+}
+
 // Scores every other perfume by shared notes, then gender, brand and intensity.
 // In-stock perfumes only; ties go to sale / featured perfumes.
 function getRelatedProducts(id, limit = 3) {
@@ -208,12 +220,12 @@ function getRelatedProducts(id, limit = 3) {
 }
 
 function relatedProductsHTML(id) {
-  const list = getRelatedProducts(id);
+  const list = getRelatedWithReasons(id);
   if (!list.length) return '';
   return `
     <div class="modal-related">
       <div class="modal-notes-label">You may also like</div>
-      <div class="related-row">${list.map(miniCardHTML).join('')}</div>
+      <div class="related-row">${list.map(r => miniCardHTML(r.p, r.reasons[0] || '')).join('')}</div>
     </div>`;
 }
 

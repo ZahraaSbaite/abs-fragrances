@@ -165,16 +165,22 @@
             <a href="${buildWaLink(`Hi! I'm interested in ${p.name}${brandName ? ' by ' + brandName : ''}. ${SITE}/perfume/${p.id}`)}" target="_blank" rel="noopener" class="btn btn-wa" style="flex:1;justify-content:center">WhatsApp Order</a>
           </div>
           ${p.stock === false ? restockFormHTML(p) : ''}
-          <button type="button" class="pdp-share" onclick="sharePerfume()">Share this perfume</button>
+          <div class="pdp-secondary">
+            ${typeof compareBtnHTML === 'function' ? compareBtnHTML(p.id) : ''}
+            <button type="button" class="pdp-share" onclick="sharePerfume()">Share this perfume</button>
+          </div>
           ${trustHTML()}
         </div>
       </div>
       ${reviewsHTML()}`;
 
     // "If you like this, you'll love…"
-    const related = getRelatedProducts(p.id, 4);
+    // Each suggestion says why it was picked (shared notes, same character, similar price).
+    const related = typeof ScentProfile !== 'undefined'
+      ? ScentProfile.similar(p, { limit: 4 })
+      : getRelatedProducts(p.id, 4).map(x => ({ p: x, reasons: [] }));
     $('pdpRelated').hidden = !related.length;
-    $('pdpRelatedGrid').innerHTML = related.map(productCardHTML).join('');
+    $('pdpRelatedGrid').innerHTML = related.map(r => productCardHTML(r.p, r.reasons.slice(0, 2).join(' · '))).join('');
     $('pdpRelatedGrid').querySelectorAll('.fade-up').forEach(el => el.classList.add('visible'));
     return true;
   }

@@ -1383,7 +1383,7 @@ async function saveSiteSettingsForm() {
 /* ── VIEW ROUTER ── */
 let currentView = 'overview';
 let viewToken = 0; // bumped on every switchView call; a stale (superseded) call's render is dropped
-const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
+const VIEW_TITLES = { overview: 'Dashboard', analytics: 'Analytics', orders: 'Orders', products: 'Manage Perfumes', addProduct: 'Add New Perfume', brands: 'Manage Brands', signatureScents: 'Signature Scents', seasons: 'Perfume Seasons', sales: 'Sales & Bundles', reviews: 'Customer Reviews', messages: 'Customer Messages', profile: 'Admin Profile', admins: 'Manage Admins', siteSettings: 'Social, Contact & Store Info' };
 async function switchView(view) {
   const myToken = ++viewToken;
   currentView = view;
@@ -1402,6 +1402,7 @@ async function switchView(view) {
   else if (view === 'addProduct') { await loadProductsData(); if (myToken !== viewToken) return; openProductForm(); switchView('products'); return; }
   else if (view === 'brands') { await loadProductsData(); if (myToken !== viewToken) return; renderBrands(); }
   else if (view === 'signatureScents') { await loadProductsData(); if (myToken !== viewToken) return; renderSignatureScents(); }
+  else if (view === 'seasons') { await Promise.all([loadProductsData(), loadSeasonSuggestions()]); if (myToken !== viewToken) return; renderSeasonsView(); }
   else if (view === 'sales') { await loadProductsData(); if (myToken !== viewToken) return; await renderSalesView(); }
   else if (view === 'reviews') { await loadReviewsData(); if (myToken !== viewToken) return; renderReviews(); }
   else if (view === 'messages') { await loadMessagesData(); if (myToken !== viewToken) return; renderMessages(); }
@@ -1419,3 +1420,152 @@ function toggleSidebar() {
 /* ── BOOT ── */
 document.querySelectorAll('.sidebar-link[data-view]').forEach(l => l.addEventListener('click', () => switchView(l.dataset.view)));
 switchView('overview');
+/* ── Scent family suggestion (product form) ──
+   Reads the notes typed in the form and proposes the strongest family, using the same
+   rules as the storefront's quiz (js/scent-profile.js). The admin can still change it. */
+function suggestFamilyFromNotes() {
+  const hint = document.getElementById('fpFamilyHint');
+  const notes = document.getElementById('fpNotes').value.split(',').map(n => n.trim()).filter(Boolean);
+  if (typeof ScentProfile === 'undefined') { hint.textContent = 'Suggestions are not available — reload the page.'; return; }
+  if (!notes.length) { hint.textContent = 'Add some fragrance notes first.'; return; }
+  const fam = ScentProfile.suggestFamily(notes);
+  if (!fam) { hint.textContent = "These notes don't point to a clear family — please choose one."; return; }
+  document.getElementById('fpFamily').value = fam;
+  hint.textContent = `Suggested “${fam}” from the notes. Change it if it doesn't fit.`;
+}
+
+/* ── PERFUME SEASONS (review + apply suggested seasons) ──
+   Suggestions come from data/seasons.json: "web" = from fragrance sites / retailers (with a link),
+   "notes" = worked out from the perfume's notes, "none" = needs a manual choice.
+   Nothing is saved until the admin ticks perfumes and presses Apply. */
+const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
+let seasonSug = null;            // id → { name, seasons, source, url, note }
+let seasonPicks = {};            // id → Set of seasons chosen in this screen
+let seasonSelected = new Set();  // ids ticked for saving
+let seasonFilter = 'todo';
+let seasonSearch = '';
+
+async function loadSeasonSuggestions() {
+  if (seasonSug) return;
+  try {
+    const r = await fetch('../data/seasons.json', { cache: 'no-store' });
+    seasonSug = r.ok ? (await r.json()).items || {} : {};
+  } catch { seasonSug = {}; }
+}
+
+function seasonRows() {
+  // Every live perfume, with its suggestion when there is one.
+  return Object.values(PRODUCTS).map(p => {
+    const s = seasonSug[p.id] || { seasons: [], source: 'none', note: 'No suggestion yet — choose by hand' };
+    if (!seasonPicks[p.id]) seasonPicks[p.id] = new Set((p.seasons && p.seasons.length) ? p.seasons : s.seasons);
+    return { p, s, current: p.seasons || [] };
+  });
+}
+const sameSeasons = (a, b) => a.length === b.size && a.every(x => b.has(x));
+
+function renderSeasonsView() {
+  const rows = seasonRows();
+  const isSet = r => r.current.length > 0;
+  const counts = {
+    todo: rows.filter(r => !isSet(r)).length,
+    web: rows.filter(r => !isSet(r) && r.s.source === 'web').length,
+    notes: rows.filter(r => !isSet(r) && r.s.source === 'notes').length,
+    none: rows.filter(r => !isSet(r) && r.s.source === 'none').length,
+    set: rows.filter(isSet).length,
+  };
+  const FILTERS = [
+    ['todo', 'Not set yet', counts.todo], ['web', 'From the web', counts.web], ['notes', 'From notes', counts.notes],
+    ['none', 'Needs your choice', counts.none], ['set', 'Already set', counts.set], ['all', 'All', rows.length],
+  ];
+  const q = seasonSearch.toLowerCase();
+  const shown = rows.filter(r => {
+    if (q && !(r.p.name || '').toLowerCase().includes(q)) return false;
+    if (seasonFilter === 'all') return true;
+    if (seasonFilter === 'set') return isSet(r);
+    if (isSet(r)) return false;
+    return seasonFilter === 'todo' || r.s.source === seasonFilter;
+  }).sort((a, b) => (a.p.name || '').localeCompare(b.p.name || ''));
+
+  const sourceHTML = s => s.source === 'web'
+    ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--gold)">Web source ↗</a>${s.note ? `<div style="font-size:.66rem;color:var(--muted);margin-top:.2rem">${esc(s.note)}</div>` : ''}`
+    : s.source === 'notes'
+      ? `<span style="color:var(--muted)">From its notes</span><div style="font-size:.66rem;color:var(--muted);margin-top:.2rem">${esc((s.note || '').replace(/^No reliable web source found; /, ''))}</div>`
+      : `<span style="color:var(--danger)">Choose by hand</span>`;
+  const chip = (id, season, on) => `<button type="button" onclick="toggleSeasonPick('${esc(id)}','${season}')" style="font-family:var(--sans);font-size:.66rem;padding:.25rem .55rem;margin:0 .25rem .25rem 0;cursor:pointer;border:1px solid ${on ? 'var(--gold)' : 'rgba(22,56,70,.15)'};background:${on ? 'rgba(196,162,112,.18)' : 'transparent'};color:var(--navy)" aria-pressed="${on}">${season}</button>`;
+
+  document.getElementById('dashContent').innerHTML = `
+    <div class="dash-form-section" style="margin-bottom:1.2rem">
+      <p style="font-family:var(--sans);font-size:.8rem;color:var(--muted);line-height:1.6;margin:0">
+        Suggested seasons for each perfume. <strong>From the web</strong> = taken from fragrance sites and retailers (open the link to check).
+        <strong>From notes</strong> = worked out from the perfume's notes because no reliable source was found.
+        Adjust the chips if needed, tick the perfumes you agree with, then press <strong>Save ticked</strong>.
+        Seasons are used by the scent quiz, the gift finder and the perfume comparison.</p>
+    </div>
+    <div class="status-pipeline" style="margin-bottom:1rem">
+      ${FILTERS.map(([k, label, n]) => `<div class="pipeline-step ${seasonFilter === k ? 'active-filter' : ''}" style="background:rgba(22,56,70,.05);color:var(--navy)" onclick="setSeasonFilter('${k}')"><span class="step-count">${n}</span>${label}</div>`).join('')}
+    </div>
+    <div class="filter-bar" style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+      <div class="search-input-wrap"><input class="search-input" id="seasonSearchInput" placeholder="Search perfumes…" value="${esc(seasonSearch)}" oninput="seasonSearch=this.value;renderSeasonsView();document.getElementById('seasonSearchInput').focus()"/></div>
+      <button class="btn btn-outline btn-sm" onclick="tickSeasonRows('shown')">Tick all shown</button>
+      <button class="btn btn-outline btn-sm" onclick="tickSeasonRows('none')">Untick all</button>
+      <button class="btn btn-gold btn-sm" id="seasonSaveBtn" onclick="saveTickedSeasons()" ${seasonSelected.size ? '' : 'disabled'}>Save ticked (${seasonSelected.size})</button>
+      <span id="seasonProgress" style="font-family:var(--sans);font-size:.75rem;color:var(--muted)"></span>
+    </div>
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th style="width:36px"></th><th>Perfume</th><th>Now</th><th>Seasons to save</th><th>Suggestion from</th></tr></thead>
+        <tbody>${shown.length ? shown.map(r => {
+          const picks = seasonPicks[r.p.id];
+          const unchanged = sameSeasons(r.current, picks);
+          return `<tr>
+            <td><input type="checkbox" ${seasonSelected.has(r.p.id) ? 'checked' : ''} ${picks.size && !unchanged ? '' : 'disabled title="Nothing to save"'} onchange="toggleSeasonRow('${esc(r.p.id)}', this.checked)" style="width:16px;height:16px;accent-color:var(--gold)"/></td>
+            <td style="max-width:260px"><div style="font-size:.8rem;color:var(--navy)">${esc(r.p.name)}</div><div style="font-size:.66rem;color:var(--muted)">${esc(getBrandName(r.p.brand))} · ${esc(r.p.gender)}</div></td>
+            <td style="font-size:.72rem;color:${r.current.length ? 'var(--navy)' : 'var(--muted)'}">${r.current.length ? esc(r.current.join(', ')) : 'Not set'}</td>
+            <td>${SEASON_ORDER.map(s => chip(r.p.id, s, picks.has(s))).join('')}</td>
+            <td style="font-size:.72rem;max-width:240px">${sourceHTML(r.s)}</td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--muted)">Nothing here.</td></tr>`}</tbody>
+      </table>
+    </div>`;
+}
+function setSeasonFilter(f) { seasonFilter = f; renderSeasonsView(); }
+function toggleSeasonPick(id, season) {
+  const set = seasonPicks[id];
+  if (set.has(season)) set.delete(season); else set.add(season);
+  const p = PRODUCTS[id];
+  if (!set.size || sameSeasons(p.seasons || [], set)) seasonSelected.delete(id); else seasonSelected.add(id);
+  renderSeasonsView();
+}
+function toggleSeasonRow(id, on) { if (on) seasonSelected.add(id); else seasonSelected.delete(id); renderSeasonsView(); }
+function tickSeasonRows(which) {
+  if (which === 'none') { seasonSelected.clear(); renderSeasonsView(); return; }
+  document.querySelectorAll('#dashContent tbody input[type=checkbox]:not(:disabled)').forEach(cb => {
+    const id = cb.getAttribute('onchange').match(/'([^']+)'/)[1];
+    seasonSelected.add(id);
+  });
+  renderSeasonsView();
+}
+async function saveTickedSeasons() {
+  const ids = [...seasonSelected];
+  if (!ids.length) return;
+  const btn = document.getElementById('seasonSaveBtn');
+  const prog = document.getElementById('seasonProgress');
+  btn.disabled = true;
+  let ok = 0, failed = 0;
+  for (const id of ids) {   // one at a time: gentle on the (free-tier) API
+    prog.textContent = `Saving ${ok + failed + 1} of ${ids.length}…`;
+    try {
+      const seasons = SEASON_ORDER.filter(s => seasonPicks[id].has(s));
+      const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ seasons }),
+      });
+      if (!res.ok) throw new Error();
+      PRODUCTS[id].seasons = seasons;
+      seasonSelected.delete(id);
+      ok++;
+    } catch { failed++; }
+  }
+  showToast(failed ? `${ok} saved, ${failed} failed — try again` : `Seasons saved for ${ok} perfume${ok === 1 ? '' : 's'} ✓`, failed ? 'error' : 'success');
+  renderSeasonsView();
+}

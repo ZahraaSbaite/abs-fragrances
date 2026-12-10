@@ -284,9 +284,9 @@
     panel.innerHTML = `
       <h2 class="account-h2">Saved perfumes</h2>
       ${saved.length
-        ? `<div class="account-mini-grid">${saved.map(miniCardHTML).join('')}</div>`
+        ? `<div class="account-mini-grid">${saved.map(p => miniCardHTML(p)).join('')}</div>`
         : `<div class="account-empty"><p>Nothing saved yet. Tap the ♥ on any perfume to keep it here — it's saved to your account, so you'll see it on every device.</p></div>`}
-      ${recent.length ? `<h2 class="account-h2">Recently viewed</h2><div class="account-mini-grid">${recent.map(miniCardHTML).join('')}</div>` : ''}`;
+      ${recent.length ? `<h2 class="account-h2">Recently viewed</h2><div class="account-mini-grid">${recent.map(p => miniCardHTML(p)).join('')}</div>` : ''}`;
   }
 
   /* Account details */
