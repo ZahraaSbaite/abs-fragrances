@@ -64,10 +64,10 @@ router.post('/register', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role, phone)
-       VALUES ($1, $2, $3, 'customer', $4)
-       RETURNING id, name, email, role, phone, address, created_at, token_version`,
-      [name, email, hash, phone || null]
+      `INSERT INTO users (name, email, password_hash, role, phone, marketing_opt_in)
+       VALUES ($1, $2, $3, 'customer', $4, $5)
+       RETURNING id, name, email, role, phone, address, created_at, token_version, marketing_opt_in`,
+      [name, email, hash, phone || null, req.body.marketing_opt_in === true] // offers by email: only if they ticked it
     );
     const user = result.rows[0];
     res.status(201).json({ user: publicUser(user), token: signToken(user) });
@@ -226,7 +226,7 @@ router.post('/forgot/reset', async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, email, role, phone, address, created_at FROM users WHERE id = $1',
+      'SELECT id, name, email, role, phone, address, created_at, marketing_opt_in FROM users WHERE id = $1',
       [req.user.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'User not found' });
@@ -240,7 +240,7 @@ router.get('/me', requireAuth, async (req, res) => {
 // PUT /api/auth/me — admin updates their own name/email/phone/password.
 // Any field can be omitted. Changing the password needs current_password.
 router.put('/me', requireAuth, async (req, res) => {
-  const { name, email, password, current_password, phone, address } = req.body;
+  const { name, email, password, current_password, phone, address } = req.body; // + marketing_opt_in (customers' offers emails)
 
   const updates = [];
   const params = [];
@@ -265,6 +265,9 @@ router.put('/me', requireAuth, async (req, res) => {
     if (a.length > 500) return res.status(400).json({ error: 'Address is too long' });
     params.push(a || null); updates.push(`address = $${params.length}`);
   }
+  if (req.body.marketing_opt_in !== undefined) {
+    params.push(req.body.marketing_opt_in === true); updates.push(`marketing_opt_in = $${params.length}`);
+  }
   if (password) {
     if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD} characters` });
     if (!(await verifyActingPassword(req.user.id, current_password))) {
@@ -280,7 +283,7 @@ router.put('/me', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE users SET ${updates.join(', ')} WHERE id = $${params.length}
-       RETURNING id, name, email, role, phone, address, created_at, token_version`,
+       RETURNING id, name, email, role, phone, address, created_at, token_version, marketing_opt_in`,
       params
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'User not found' });

@@ -305,3 +305,51 @@ CREATE TABLE IF NOT EXISTS price_changes (
   undone_at       TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_price_changes_batch ON price_changes(batch_id);
+
+-- ─── FLASH SALES, AUTOMATIC BADGES, MARKETING EMAILS (also created on startup by src/db.js) ───
+-- While a flash sale runs, sale_price_cents holds its price and sale_ends_at says when it stops.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_ends_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS flash_sales (
+  id           BIGSERIAL PRIMARY KEY,
+  name         TEXT NOT NULL,
+  percent      NUMERIC NOT NULL CHECK (percent > 0 AND percent < 100),
+  round_mode   TEXT NOT NULL DEFAULT 'cent',
+  gender       TEXT,
+  brand_id     TEXT,
+  product_ids  TEXT[],                       -- NULL = every perfume matching gender/brand
+  starts_at    TIMESTAMPTZ NOT NULL,
+  ends_at      TIMESTAMPTZ NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'live', 'ended', 'cancelled')),
+  created_by   UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (ends_at > starts_at)
+);
+-- The perfumes a flash sale actually changed, and their sale price before it (put back at the end).
+CREATE TABLE IF NOT EXISTS flash_sale_items (
+  flash_sale_id    BIGINT NOT NULL REFERENCES flash_sales(id) ON DELETE CASCADE,
+  product_id       TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  sale_price_cents INTEGER NOT NULL,
+  prev_sale_cents  INTEGER,
+  PRIMARY KEY (flash_sale_id, product_id)
+);
+
+-- Bestseller / New Arrival badges from real orders and dates (off = only the manual badges).
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS auto_badges BOOLEAN NOT NULL DEFAULT true;
+
+-- Marketing emails go only to customers who opted in.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS marketing_opt_in BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS email_campaigns (
+  id            BIGSERIAL PRIMARY KEY,
+  subject       TEXT NOT NULL,
+  heading       TEXT,
+  message       TEXT,
+  product_ids   TEXT[] NOT NULL DEFAULT '{}',
+  audience      TEXT NOT NULL DEFAULT 'all',
+  status        TEXT NOT NULL DEFAULT 'sending' CHECK (status IN ('sending', 'sent', 'failed')),
+  recipients    INTEGER NOT NULL DEFAULT 0,
+  sent_count    INTEGER NOT NULL DEFAULT 0,
+  failed_count  INTEGER NOT NULL DEFAULT 0,
+  created_by    UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at   TIMESTAMPTZ
+);

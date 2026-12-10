@@ -483,6 +483,9 @@
 
   </div>
 
+  <!-- FLASH SALE BANNER (js/engagement.js; shown only while a flash sale runs or is about to start) -->
+  <section class="flash-band" id="flashBand" hidden aria-live="polite"></section>
+
   <!-- FEATURED PRODUCTS (3 hero products) -->
   <section class="featured" id="featured">
     <div class="section-eyebrow fade-up">Featured Collection</div>
@@ -595,6 +598,28 @@
         </a>
       </div>
     </div>
+  </section>
+
+  <!-- BEST SELLERS & NEW ARRIVALS (js/engagement.js; best sellers come from real orders) -->
+  <section class="trend-section" id="trending" hidden>
+    <div class="section-eyebrow">What everyone is wearing</div>
+    <h2 class="section-title">Best Sellers &amp; <em>New Arrivals</em></h2>
+    <div class="trend-tabs" role="tablist" aria-label="Best sellers or new arrivals">
+      <button type="button" role="tab" class="trend-tab" data-trend="best">Best Sellers</button>
+      <button type="button" role="tab" class="trend-tab" data-trend="new">New Arrivals</button>
+    </div>
+    <div class="catalog-grid" id="trendGrid"></div>
+  </section>
+
+  <!-- PICKED FOR YOU (signed-in customers: from their orders, saved and viewed perfumes) -->
+  <section class="recent-section" id="forYou" hidden>
+    <div class="recent-head">
+      <div>
+        <div class="section-eyebrow" id="forYouEyebrow">Based on your orders</div>
+        <h2 class="section-title">Picked <em>for you</em></h2>
+      </div>
+    </div>
+    <div class="recent-row" id="forYouRow"></div>
   </section>
 
   <!-- RECENTLY VIEWED (filled by js/engagement.js; hidden until something was viewed) -->
@@ -771,9 +796,9 @@
   <script src="js/cart.js"></script>
   <script src="js/orders.js"></script>
   <script src="js/reviews.js"></script>
-  <script src="js/main.js?v=20261207"></script>
+  <script src="js/main.js?v=20261211"></script>
   <script src="js/scent-profile.js"></script>
-  <script src="js/engagement.js?v=20261207"></script>
+  <script src="js/engagement.js?v=20261211"></script>
   <script src="js/compare.js"></script>
   <script src="js/chat.js" defer></script>
 </body>

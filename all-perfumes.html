@@ -185,6 +185,7 @@
         </select>
         <select class="sort-select" id="sortSelect" onchange="applyFilters()" aria-label="Sort by">
           <option value="">Sort: Recommended</option>
+          <option value="best">Best Sellers</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
           <option value="newest">Newest First</option>
@@ -333,6 +334,7 @@
       const price = p => (p.finalCents == null ? Infinity : p.finalCents);
       if (f.sort === 'price-asc') list.sort((a, b) => price(a) - price(b));
       else if (f.sort === 'price-desc') list.sort((a, b) => (b.finalCents ?? -1) - (a.finalCents ?? -1));
+      else if (f.sort === 'best') list.sort((a, b) => (a.bestRank || 999) - (b.bestRank || 999) || (b.badge === 'Bestseller') - (a.badge === 'Bestseller') || b.isFeatured - a.isFeatured || (a.stock === false) - (b.stock === false));
       else if (f.sort === 'newest') list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       else if (f.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
       else if (saved) list.sort((a, b) => saved.indexOf(a.id) - saved.indexOf(b.id)); // most recently saved first

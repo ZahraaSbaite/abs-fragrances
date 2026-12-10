@@ -87,7 +87,8 @@ function featuredCardHTML(p, isClone) {
   return `
     <div class="product-card${isClone ? ' is-clone' : ''}"${isClone ? ' aria-hidden="true"' : ''} data-product="${p.id}" onclick="openProductModal('${p.id}')">
       <div class="product-img-wrap ${featuredBgClass(p)}">
-        ${p.onSale ? `<div class="product-badge badge-sale">Sale</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${escapeHtml(p.badge)}</div>` : '')}
+        ${p.onSale ? `<div class="product-badge badge-sale">${p.saleEndsAt ? 'Flash Sale' : 'Sale'}</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${escapeHtml(p.badge)}</div>` : '')}
+        ${saleTimerHTML(p)}
         ${visual}
       </div>
       <div class="product-info">
@@ -339,7 +340,8 @@ function productCardHTML(p, why = '') {
   return `
     <div class="catalog-card fade-up" data-product="${p.id}" onclick="openProductModal('${p.id}')">
       <div class="catalog-card-img ${genderBgClass(p.gender)}">
-        ${p.onSale ? `<div class="product-badge badge-sale">Sale</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${p.badge}</div>` : '')}
+        ${p.onSale ? `<div class="product-badge badge-sale">${p.saleEndsAt ? 'Flash Sale' : 'Sale'}</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${escapeHtml(p.badge)}</div>` : '')}
+        ${saleTimerHTML(p)}
         ${typeof wishHeartHTML === 'function' ? wishHeartHTML(p.id) : ''}
         ${p.lowStock ? '<span class="low-stock-flag">Few left</span>' : ''}
         ${visual}
@@ -400,6 +402,7 @@ function openProductModal(productId) {
     ${p.isInspired ? `<span class="inspired-tag" style="margin-bottom:.5rem">✦ Inspired By ${p.inspiredBy ? escapeHtml(p.inspiredBy) + ' — not the original' : '— not the original brand-name fragrance'}</span>` : ''}
     <div class="modal-product-name">${escapeHtml(p.name)}</div>
 <div style="font-family:var(--serif2);font-style:normal;font-size:1.1rem;color:var(--gold);margin-bottom:.5rem">${priceHTML(p)}</div>
+      ${p.saleEndsAt ? `<div class="flash-note" data-ends="${p.saleEndsAt}" data-seconds="1" data-prefix="⚡ Flash sale ends in ">⚡ Flash sale ends in ${timeLeftText(p.saleEndsAt, true)}</div>` : ''}
       ${p.badge ? `<span class="badge ${p.badgeClass || 'badge-muted'}">${p.badge}</span>` : ''}
       <span style="font-family:var(--sans);font-size:.65rem;padding:.25rem .65rem;background:rgba(22,56,70,.06);color:var(--muted)">${p.intensity || 'Moderate'}</span>
     </div>

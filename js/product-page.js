@@ -145,13 +145,14 @@
         <div class="pdp-media ${genderBgClass(p.gender)}">
           <button type="button" class="pdp-zoom" ${p.image ? '' : 'disabled'} aria-label="Enlarge photo" onclick="openPdpLightbox()">${visual}</button>
           ${wishHeartHTML(p.id)}
-          ${p.onSale ? `<div class="product-badge badge-sale">Sale −${pct}%</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${escapeHtml(p.badge)}</div>` : '')}
+          ${p.onSale ? `<div class="product-badge badge-sale">${p.saleEndsAt ? 'Flash Sale' : 'Sale'} −${pct}%</div>` : (p.badge ? `<div class="product-badge ${p.badgeClass || ''}">${escapeHtml(p.badge)}</div>` : '')}
         </div>
         <div class="pdp-info">
           <div class="pdp-brand">${p.brand ? `<a href="categories.html?gender=${encodeURIComponent(p.gender)}&brand=${encodeURIComponent(p.brand)}">${escapeHtml(brandName)}</a>` : escapeHtml(brandName)}</div>
           <h1 class="pdp-name">${escapeHtml(p.name)}</h1>
           ${p.isInspired ? `<span class="inspired-tag">✦ Inspired By ${p.inspiredBy ? escapeHtml(p.inspiredBy) + ' — not the original' : '— not the original brand-name fragrance'}</span>` : ''}
           <div class="pdp-price">${priceHTML(p)}</div>
+          ${p.saleEndsAt ? `<div class="flash-note" data-ends="${p.saleEndsAt}" data-seconds="1" data-prefix="⚡ Flash sale ends in ">⚡ Flash sale ends in ${timeLeftText(p.saleEndsAt, true)}</div>` : ''}
           <div class="pdp-stock ${p.stock === false ? 'out' : p.lowStock ? 'low' : 'in'}">${p.stock === false ? 'Out of stock' : p.lowStock ? 'Only a few left — order soon' : 'In stock — ready to deliver'}</div>
           ${p.fullDesc || p.shortDesc ? `<p class="pdp-desc">${escapeHtml(p.fullDesc || p.shortDesc)}</p>` : ''}
           ${p.notes && p.notes.length ? `<div class="modal-notes-label">Fragrance notes</div>
@@ -182,7 +183,28 @@
     $('pdpRelated').hidden = !related.length;
     $('pdpRelatedGrid').innerHTML = related.map(r => productCardHTML(r.p, r.reasons.slice(0, 2).join(' · '))).join('');
     $('pdpRelatedGrid').querySelectorAll('.fade-up').forEach(el => el.classList.add('visible'));
+    renderAlsoBought(related.map(r => r.p.id));
     return true;
+  }
+
+  // "Customers also bought" — from real orders (the server only sends perfume ids).
+  // Asked once per page; skips perfumes already shown under "You'll also love".
+  let alsoBought = null;
+  let alsoAsked = false;
+  function renderAlsoBought(shownIds) {
+    if (!alsoAsked) {
+      alsoAsked = true;
+      fetchJson(`/products/${encodeURIComponent(id)}/also-bought`, { retries: 0 })
+        .then(d => { alsoBought = d.product_ids || []; renderAlsoBought(shownIds); })
+        .catch(() => { alsoBought = []; });
+      return;
+    }
+    if (!alsoBought) return;
+    const list = alsoBought.filter(x => x !== id && !shownIds.includes(x)).map(x => PRODUCTS[x])
+      .filter(x => x && x.stock !== false).slice(0, 4);
+    $('pdpAlsoBought').hidden = !list.length;
+    $('pdpAlsoBoughtGrid').innerHTML = list.map(x => productCardHTML(x, 'Often bought together with this one')).join('');
+    $('pdpAlsoBoughtGrid').querySelectorAll('.fade-up').forEach(el => el.classList.add('visible'));
   }
 
   function renderMissing() {

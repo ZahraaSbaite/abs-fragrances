@@ -562,7 +562,8 @@
             style="font-weight:300;text-transform:none;letter-spacing:0">(comma-separated)</span></label><input
           class="form-input" id="fpNotes" placeholder="Oud, Rose, Amber, Musk, Sandalwood" /></div>
       <div class="dash-form-grid">
-        <div class="form-group"><label class="form-label">Badge</label><select class="form-input" id="fpBadge">
+        <div class="form-group"><label class="form-label">Badge <span title="While automatic badges are on (Social &amp; Contact → Badges), Bestseller and New Arrival come from real orders and dates. This choice is used when they are off."
+              style="font-weight:300;text-transform:none;letter-spacing:0;cursor:help">(automatic when on ⓘ)</span></label><select class="form-input" id="fpBadge">
             <option value="">None</option>
             <option value="Bestseller">Bestseller</option>
             <option value="New Arrival">New Arrival</option>
@@ -871,6 +872,12 @@
             <circle cx="7" cy="7" r="1.5" />
           </svg>Sales &amp; Bundles
         </button>
+        <button class="sidebar-link" data-view="marketing">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M22 6l-10 7L2 6" />
+          </svg>Email Campaigns
+        </button>
         <div class="sidebar-section-label">Reviews</div>
         <button class="sidebar-link" data-view="reviews">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -943,7 +950,7 @@
   </div>
 
   <script src="../js/config.js"></script>
-  <script src="../js/auth.js?v=20261210a"></script>
+  <script src="../js/auth.js?v=20261211a"></script>
   <script>
     // No login page: authenticate silently, then load the rest of the app.
     (async function boot() {
@@ -953,10 +960,10 @@
           '<p style="padding:3rem;font-family:sans-serif;color:#c0392b">Could not reach the admin API. Is the backend running?</p>';
         return;
       }
-      for (const src of ['../js/products.js', '../js/scent-profile.js', '../js/orders.js', '../js/reviews.js', '../js/messages.js', '../js/sales-admin.js', '../js/analytics-admin.js', '../js/dashboard.js']) {
+      for (const src of ['../js/products.js', '../js/scent-profile.js', '../js/orders.js', '../js/reviews.js', '../js/messages.js', '../js/sales-admin.js', '../js/analytics-admin.js', '../js/marketing-admin.js', '../js/dashboard.js']) {
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
-          s.src = src + '?v=20261210a'; // version tag: forces browsers to fetch the latest files
+          s.src = src + '?v=20261211a'; // version tag: forces browsers to fetch the latest files
           s.onload = resolve;
           s.onerror = reject;
           document.body.appendChild(s);
