@@ -4,7 +4,7 @@
  * Answers store questions (delivery, payment, returns, authenticity) and
  * recommends perfumes, in English or Arabic, grounded ONLY in this store's
  * own data: the product catalog + the "Store information" saved in the admin
- * dashboard (site_settings). Uses Claude through the Anthropic API.
+ * dashboard (site_settings). Uses Google Gemini or Claude (see Env below).
  *
  * The reply is streamed back as Server-Sent Events so the widget can type it
  * out live:
@@ -17,11 +17,15 @@
  * checks those ids against the real catalog and sends the matching product
  * cards; unknown ids are simply dropped, so it can never link a fake product.
  *
- * Env:
- *   ANTHROPIC_API_KEY  from console.anthropic.com. Without it (or when the API
- *                      credits run out / Claude is down), the chat keeps working
- *                      in a simpler no-AI mode: see ../chatFallback.js
- *   CHAT_MODEL         optional — default claude-haiku-5-5 (fast + cheap)
+ * Env (pick the AI with CHAT_PROVIDER; without a usable key the chat keeps
+ * working in a simpler no-AI mode: see ../chatFallback.js):
+ *   CHAT_PROVIDER      'gemini' or 'claude'. Optional — if not set, uses Claude
+ *                      when ANTHROPIC_API_KEY is set, otherwise Gemini when
+ *                      GEMINI_API_KEY is set, otherwise the no-AI mode.
+ *   GEMINI_API_KEY     from aistudio.google.com (has a free tier)
+ *   GEMINI_MODEL       optional — default gemini-2.5-flash
+ *   ANTHROPIC_API_KEY  from platform.claude.com (paid API credits)
+ *   CHAT_MODEL         optional Claude model — default claude-haiku-5-5
  *   CHAT_MAX_TOKENS    optional — default 700
  */
 const express = require('express');
@@ -38,15 +42,23 @@ const MAX_HISTORY = 12;        // messages kept per request (6 back-and-forths)
 const MAX_MSG_CHARS = 1000;    // per user message
 const CACHE_MS = 5 * 60 * 1000;
 
-// After a billing/auth error (e.g. credits used up) skip Claude for a while and
-// answer straight from the backup, so customers don't wait on a failing call.
+// After a billing/auth/quota error (e.g. credits used up, free daily limit reached)
+// skip the AI for a while and answer straight from the backup, so customers don't
+// wait on a failing call.
 let aiPausedUntil = 0;
-function pauseAI(err) {
+function pauseAI(err, provider) {
   const st = err?.status;
-  const billing = st === 401 || st === 403 || (st === 400 && /credit|billing|balance/i.test(err?.message || ''));
+  const text = err?.message || '';
+  const billing = st === 401 || st === 403
+    || (st === 400 && /credit|billing|balance|api key not valid|API_KEY_INVALID/i.test(text))
+    || (st === 429 && /quota|per day|daily/i.test(text));           // Gemini free daily limit
   const ms = billing ? 10 * 60 * 1000 : (st === 429 || st === 529 || st >= 500) ? 60 * 1000 : 0;
   if (ms) aiPausedUntil = Date.now() + ms;
-  if (billing) console.error('chat: Claude API refused the request (check API credits / key). Using backup answers for 10 minutes.');
+  if (billing) {
+    console.error(provider === 'gemini'
+      ? 'chat: Gemini API refused the request (check GEMINI_API_KEY / free-tier quota). Using backup answers for 10 minutes.'
+      : 'chat: Claude API refused the request (check API credits / key). Using backup answers for 10 minutes.');
+  }
 }
 
 let client = null;
@@ -54,6 +66,71 @@ function getClient() {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   return client;
+}
+
+// Which AI answers: CHAT_PROVIDER if set, else whichever key exists (Claude first).
+function chatProvider() {
+  const want = String(process.env.CHAT_PROVIDER || '').toLowerCase();
+  if (want === 'gemini') return process.env.GEMINI_API_KEY ? 'gemini' : null;
+  if (want === 'claude') return process.env.ANTHROPIC_API_KEY ? 'claude' : null;
+  if (process.env.ANTHROPIC_API_KEY) return 'claude';
+  if (process.env.GEMINI_API_KEY) return 'gemini';
+  return null;
+}
+
+/* ── Google Gemini (REST + Server-Sent Events, no extra package) ──
+   Streams the reply and calls onText(chunk) for each piece. Throws an Error with
+   .status set (like the Anthropic SDK does), so pauseAI() treats both the same. */
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_BASE = (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
+
+async function streamGemini({ system, messages, onText, signal }) {
+  const generationConfig = { maxOutputTokens: MAX_TOKENS, temperature: 0.6 };
+  // 2.5 Flash "thinks" by default, which delays the first words and uses up the
+  // reply length; a shop assistant doesn't need it.
+  if (/2\.5-flash/.test(GEMINI_MODEL)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  const res = await fetch(`${GEMINI_BASE}/models/${encodeURIComponent(GEMINI_MODEL)}:streamGenerateContent?alt=sse`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig,
+    }),
+    signal,
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    let msg = body;
+    try { msg = JSON.parse(body).error?.message || body; } catch { /* not JSON */ }
+    const err = new Error(`Gemini ${res.status}: ${String(msg).slice(0, 300)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const decoder = new TextDecoder();
+  let buf = '';
+  let blocked = '';
+  for await (const chunk of res.body) {
+    buf += decoder.decode(chunk, { stream: true }).replace(/\r/g, ''); // events may end in \r\n\r\n
+    let i;
+    while ((i = buf.indexOf('\n\n')) !== -1) {
+      const event = buf.slice(0, i); buf = buf.slice(i + 2);
+      for (const line of event.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        let data;
+        try { data = JSON.parse(line.slice(5).trim()); } catch { continue; }
+        if (data.promptFeedback?.blockReason) blocked = data.promptFeedback.blockReason;
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const text = parts.map(p => (p.thought ? '' : p.text || '')).join('');
+        if (text) onText(text);
+      }
+    }
+  }
+  if (blocked) {
+    const err = new Error(`Gemini blocked the request (${blocked})`);
+    err.status = 400;
+    throw err;
+  }
 }
 
 // ── Store knowledge (cached for 5 minutes so chats don't hammer Postgres) ──
@@ -222,12 +299,41 @@ router.post('/', async (req, res) => {
     if (products.length) send('products', { products });
   };
 
-  const anthropic = getClient();
-  if (!anthropic || Date.now() < aiPausedUntil) {
+  const provider = chatProvider();
+  if (!provider || Date.now() < aiPausedUntil) {
     sendFallback();
     return res.end();
   }
+  const langLine = `The website is currently shown in ${lang === 'ar' ? 'Arabic' : 'English'}; if unsure which language to use, use that one.`;
 
+  if (provider === 'gemini') {
+    const ctrl = new AbortController();
+    let closedG = false;
+    res.on('close', () => { if (!res.writableEnded) { closedG = true; ctrl.abort(); } });
+    let fullG = '';
+    try {
+      await streamGemini({
+        system: `${RULES}\n\n${kb.text}\n\n${langLine}`,
+        messages,
+        onText: t => { fullG += t; send('text', { t }); },
+        signal: ctrl.signal,
+      });
+      if (!fullG) sendFallback();           // empty answer → backup instead of a blank bubble
+      else { sendProducts(fullG); send('done', {}); }
+    } catch (err) {
+      if (!closedG) {
+        console.error('chat: model error', err?.status, err?.message);
+        pauseAI(err, 'gemini');
+        if (!fullG) sendFallback();
+        else send('error', { error: 'The reply was cut off. Please try again.' });
+      }
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
+    return;
+  }
+
+  const anthropic = getClient();
   const stream = anthropic.messages.stream({
     model: MODEL,
     max_tokens: MAX_TOKENS,
@@ -236,7 +342,7 @@ router.post('/', async (req, res) => {
       // The catalog is identical across chats, so it's cached: later messages
       // re-read it at ~10% of the normal input price.
       { type: 'text', text: kb.text, cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: `The website is currently shown in ${lang === 'ar' ? 'Arabic' : 'English'}; if unsure which language to use, use that one.` },
+      { type: 'text', text: langLine },
     ],
     messages,
   });
@@ -254,7 +360,7 @@ router.post('/', async (req, res) => {
   } catch (err) {
     if (!closed) {
       console.error('chat: model error', err?.status, err?.message);
-      pauseAI(err);
+      pauseAI(err, 'claude');
       // Nothing streamed yet (credits out, API down, network…) → answer with the backup instead.
       if (!full) sendFallback();
       else send('error', { error: 'The reply was cut off. Please try again.' });
