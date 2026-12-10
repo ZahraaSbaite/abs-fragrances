@@ -349,6 +349,7 @@ function productCardHTML(p, why = '') {
         ${p.isInspired ? `<span class="inspired-tag">✦ Inspired By${p.inspiredBy ? ' ' + escapeHtml(p.inspiredBy) : ''}</span>` : ''}
         <a class="catalog-card-name" href="${productUrl(p.id)}" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.stopPropagation()}else{event.preventDefault()}">${escapeHtml(p.name)}</a>
         <div class="catalog-card-gender">${p.gender} · ${p.intensity || 'Moderate'}</div>
+        ${seasonsHTML(p)}
         <div class="catalog-card-notes">${(p.notes || []).slice(0, 3).map(n => `<span class="catalog-note">${escapeHtml(n)}</span>`).join('')}</div>
         ${why ? `<div class="card-why">${escapeHtml(why)}</div>` : ''}
         <div class="catalog-card-footer">
@@ -368,6 +369,17 @@ function productCardHTML(p, why = '') {
 function genderBgClass(g) {
   const map = { Women: 'hawas-bg', Men: 'sh-bg', Unisex: 'wc-bg', Musk: 'musk-bg' };
   return map[g] || 'wc-bg';
+}
+
+/* ─── Best seasons (shown on cards and in the quick view) ─── */
+const SEASON_ICONS = { Spring: '🌸', Summer: '☀️', Autumn: '🍂', Winter: '❄️' };
+const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
+function seasonsHTML(p, extraClass = '') {
+  const list = SEASON_ORDER.filter(s => (p.seasons || []).includes(s));
+  if (!list.length) return '';
+  const label = list.length === 4 ? 'All year' : list.join(' · ');
+  return `<div class="card-seasons ${extraClass}" title="Best seasons: ${escapeAttr(list.join(', '))}">
+    <span aria-hidden="true">${list.map(s => SEASON_ICONS[s]).join('')}</span> ${escapeHtml(label)}</div>`;
 }
 
 /* ─── Product Modal ─── */
@@ -392,6 +404,7 @@ function openProductModal(productId) {
       <span style="font-family:var(--sans);font-size:.65rem;padding:.25rem .65rem;background:rgba(22,56,70,.06);color:var(--muted)">${p.intensity || 'Moderate'}</span>
     </div>
     ${p.lowStock ? '<div class="low-stock-note">Only a few left — order soon</div>' : ''}
+    ${seasonsHTML(p, 'modal-seasons')}
     <div class="modal-desc">${escapeHtml(p.fullDesc || p.shortDesc || '')}</div>
     <div class="modal-notes-label">Fragrance Notes</div>
     <div class="modal-notes">${(p.notes || []).map(n => `<span class="note-chip">${escapeHtml(n)}</span>`).join('')}</div>

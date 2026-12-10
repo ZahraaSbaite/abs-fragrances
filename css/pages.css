@@ -921,3 +921,8 @@ a.catalog-card-name:hover { color: var(--gold); }
 .notif-msg { font-family: var(--sans); font-size: .88rem; color: var(--ink); line-height: 1.5; margin-bottom: .15rem; }
 .notif-item .btn { flex: 0 0 auto; }
 @media (max-width: 480px) { .notif-item { flex-wrap: wrap; } .notif-item .btn { margin-left: 2.3rem; } }
+
+/* ─── Best seasons on cards / quick view ─── */
+.card-seasons { font-family: var(--sans); font-size: .68rem; letter-spacing: .04em; color: var(--muted); margin: .25rem 0 .55rem; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.card-seasons span { font-size: .8rem; letter-spacing: .1em; }
+.modal-seasons { font-size: .78rem; margin: .1rem 0 .9rem; }
