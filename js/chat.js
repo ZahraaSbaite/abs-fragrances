@@ -283,6 +283,7 @@
     if (busy) return;
     state.flow = { kind, step: 0, answers: {} };
     state.lastFlow = kind;
+    state.prefs = null; // a new finder replaces the previous answers
     state.messages.push({ role: 'user', content: label, local: true });
     state.messages.push({ role: 'assistant', content: question(kind, FLOWS[kind][0]), local: true });
     save(); render();
@@ -299,6 +300,8 @@
       save(); render();
     } else {
       state.flow = null;
+      // Sent with every later message too, so follow-ups keep the same gender and budget.
+      state.prefs = { gender: f.answers.gender || f.answers.for || null, budget: f.answers.budget || null };
       ask(summary(f.kind, f.answers), '');  // hidden: the answers are already on screen
     }
   }
@@ -334,6 +337,7 @@
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({
           lang: state.lang,
+          prefs: state.prefs || null,
           messages: state.messages.filter(m => !m.local).map(({ role, content }) => ({ role, content })),
         }),
         signal: controller.signal,
@@ -408,7 +412,7 @@
   $('.abs-chat-lang').addEventListener('click', () => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; save(); applyLang(); });
   $('.abs-chat-reset').addEventListener('click', () => {
     gen++; controller?.abort(); busy = false; sendBtn.disabled = false;
-    state.messages = []; state.flow = null; state.lastFlow = null; save(); render();
+    state.messages = []; state.flow = null; state.lastFlow = null; state.prefs = null; save(); render();
   });
   form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
   input.addEventListener('input', autosize);

@@ -162,6 +162,13 @@ async function loadKnowledge(req) {
 
     const rows = withImageUrls(prods.rows, req);
     const byId = new Map(rows.map(p => [p.id, p]));
+    // Ids end in a unique code ("khamrah-mubsiwqc"). Smaller models sometimes write only
+    // that code ([[mubsiwqc]]), so map it back too. Codes shared by two products are skipped.
+    for (const p of rows) {
+      const code = /-([a-z0-9]{6,})$/i.exec(p.id)?.[1];
+      if (!code || byId.has(code)) continue;
+      byId.set(code, rows.filter(q => q.id.endsWith('-' + code)).length === 1 ? p : null);
+    }
 
     // One compact line per perfume — keeps ~300 products around 15k tokens.
     const lines = rows.map(p => {
@@ -246,6 +253,58 @@ Follow-up buttons:
 - Keep each option under 5 words, written as the customer would say it, e.g. <<Something cheaper|More like the first one|Show gift sets>> or after a question <<Fresh|Sweet|Woody>>.
 - Never put anything after that line.`;
 
+// ── Finder answers (sent with every message, so they still count after the finder
+// message itself has dropped out of the 12-message history) ──
+// Values are the fixed English option values from js/chat.js; anything else is ignored.
+const PREF_GENDER = {
+  "men's perfumes": 'Men', 'a man': 'Men',
+  "women's perfumes": 'Women', 'a woman': 'Women',
+  'unisex perfumes': 'Unisex',
+};
+const PREF_BUDGET = {
+  'under $25': [null, 2500], '$25 to $40': [2500, 4000], '$40 or more': [4000, null],
+};
+const PREF_LABEL = { Men: "men's perfumes", Women: "women's perfumes", Unisex: 'unisex perfumes' };
+const MAX_SHORTLIST = 60;
+
+function readPrefs(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const gender = PREF_GENDER[raw.gender] || null;
+  const budget = PREF_BUDGET[raw.budget] || null;
+  return gender || budget ? { gender, budget } : null;
+}
+const priceOf = p => (p.sale_price_cents != null && p.sale_price_cents < p.price_cents ? p.sale_price_cents : p.price_cents);
+// Same rule as chatFallback.js: the name wins when it disagrees with a loosely set gender.
+const genderOf = p => (/\b(women|woman|femme|for her|pour femme|lady|ladies)\b/i.test(p.name) ? 'Women'
+  : /\b(men|homme|for him|pour homme)\b/i.test(p.name) ? 'Men' : p.gender);
+
+function matches(p, prefs) {
+  if (!p.in_stock) return false;
+  const price = priceOf(p);
+  if (prefs.budget?.[0] != null && price < prefs.budget[0]) return false;
+  if (prefs.budget?.[1] != null && price > prefs.budget[1]) return false;
+  return !prefs.gender || genderOf(p) === prefs.gender;
+}
+
+// System-prompt block: the answers plus the perfumes that fit them.
+function prefsBlock(prefs, kb) {
+  const said = [
+    prefs.gender && `wants ${PREF_LABEL[prefs.gender]}`,
+    prefs.budget && `budget ${prefs.budget[0] == null ? `up to ${money(prefs.budget[1])}`
+      : prefs.budget[1] == null ? `${money(prefs.budget[0])} or more` : `${money(prefs.budget[0])}–${money(prefs.budget[1])}`}`,
+  ].filter(Boolean).join(', ');
+  const fit = kb.rows.filter(p => matches(p, prefs));
+  const head = `CUSTOMER'S FINDER ANSWERS: ${said}.\n`
+    + 'Keep applying these for the WHOLE conversation, including follow-ups like "something cheaper" or "more like this". '
+    + 'Only drop one if the customer clearly asks for something different (e.g. names another budget or says it is for someone else).\n';
+  if (!fit.length) {
+    return head + 'No in-stock perfume matches all of these answers. Say so honestly, then offer the closest options from the catalog.';
+  }
+  const list = fit.slice(0, MAX_SHORTLIST).map(p => `[[${p.id}]] ${p.name} — ${money(priceOf(p))}`).join('\n');
+  return head + `PERFUMES THAT MATCH (${fit.length}${fit.length > MAX_SHORTLIST ? `, first ${MAX_SHORTLIST} shown` : ''}). `
+    + 'While the answers above apply, recommend ONLY perfumes from this list (use the catalog for their notes):\n' + list;
+}
+
 // ── Route ──
 router.post('/', async (req, res) => {
   // Validate history: [{ role: 'user'|'assistant', content: string }], must end with user.
@@ -259,6 +318,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Send at least one user message.' });
   }
   const lang = req.body?.lang === 'ar' ? 'ar' : 'en';
+  const prefs = readPrefs(req.body?.prefs);
 
   let kb;
   try {
@@ -284,14 +344,14 @@ router.post('/', async (req, res) => {
 
   // Sends a complete no-AI answer in the same event format.
   const sendFallback = () => {
-    const text = fallbackReply(messages, kb, lang);
+    const text = fallbackReply(messages, kb, lang, prefs);
     send('text', { t: text });
     sendProducts(text);
     send('done', {});
   };
   const sendProducts = (text) => {
     const ids = [...new Set([...text.matchAll(/\[\[([^\]\s]+)\]\]/g)].map(m => m[1]))];
-    const products = ids.map(id => kb.byId.get(id)).filter(Boolean).slice(0, 4).map(p => ({
+    const products = [...new Set(ids.map(id => kb.byId.get(id)).filter(Boolean))].slice(0, 4).map(p => ({
       id: p.id, name: p.name, brand_name: p.brand_name, gender: p.gender,
       price_cents: p.price_cents, sale_price_cents: p.sale_price_cents,
       in_stock: p.in_stock, image_url: p.image_url,
@@ -304,7 +364,8 @@ router.post('/', async (req, res) => {
     sendFallback();
     return res.end();
   }
-  const langLine = `The website is currently shown in ${lang === 'ar' ? 'Arabic' : 'English'}; if unsure which language to use, use that one.`;
+  const langLine = `The website is currently shown in ${lang === 'ar' ? 'Arabic' : 'English'}; if unsure which language to use, use that one.`
+    + (prefs ? '\n\n' + prefsBlock(prefs, kb) : '');
 
   if (provider === 'gemini') {
     const ctrl = new AbortController();

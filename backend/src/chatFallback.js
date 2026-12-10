@@ -128,9 +128,11 @@ function pickList(list, ar) {
  * @param {Array} messages  validated chat history (last one is the user's)
  * @param {{rows: Array, settings: object}} kb
  * @param {'en'|'ar'} lang
+ * @param {{gender: string|null, budget: [number|null, number|null]|null}|null} [prefs]
+ *   finder answers that still apply (see chat.routes.js); used when this message doesn't say otherwise
  * @returns {string} reply text in the assistant's format
  */
-function fallbackReply(messages, kb, lang) {
+function fallbackReply(messages, kb, lang, prefs = null) {
   const last = messages[messages.length - 1].content;
   const t = last.toLowerCase();
   const ar = lang === 'ar' || /[؀-ۿ]/.test(last) || /reply in arabic/i.test(last);
@@ -177,6 +179,10 @@ function fallbackReply(messages, kb, lang) {
 
   // ── 2. Recommendations ──
   const w = readWishes(last);
+  if (prefs) {
+    if (!w.gender && prefs.gender) w.gender = prefs.gender;
+    if (!w.budgetMax && !w.budgetMin && prefs.budget) [w.budgetMin, w.budgetMax] = prefs.budget;
+  }
   let ranked = rank(kb.rows, w, finder ? '' : last);
   let relaxed = false;
   if (ranked.length < 3 && (w.budgetMax || w.budgetMin)) {
