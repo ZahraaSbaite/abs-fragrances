@@ -1,0 +1,7 @@
+# Binary files: never convert line endings (would corrupt PDFs/images)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
