@@ -15,6 +15,7 @@ const settingsRoutes = require('./src/routes/settings.routes');
 const salesRoutes = require('./src/routes/sales.routes');
 const bundlesRoutes = require('./src/routes/bundles.routes');
 const analyticsRoutes = require('./src/routes/analytics.routes');
+const chatRoutes = require('./src/routes/chat.routes');
 const accountRoutes = require('./src/routes/account.routes');
 
 const app = express();
@@ -69,6 +70,9 @@ app.post('/api/messages', writeLimiter);
 app.get('/api/orders/track', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many lookups. Please try again in a few minutes.' } }));
 // Visit tracking: one beacon per page view — plenty for real browsing, caps scripted floods.
+// AI assistant: every message costs an API call, so cap it per device.
+app.post('/api/chat', rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'You have sent a lot of messages. Please wait a few minutes and try again.' } }));
 app.post('/api/analytics/visit', rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false }));
 
 app.use('/api/auth', authRoutes);
@@ -81,6 +85,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/bundles', bundlesRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/account', accountRoutes);
 
 // Fallback error handler

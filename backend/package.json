@@ -10,6 +10,7 @@
     "db:setup": "node db/setup.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
     "bcrypt": "^5.1.1",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
