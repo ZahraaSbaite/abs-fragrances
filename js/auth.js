@@ -23,7 +23,8 @@ function getToken() {
   return getSession()?.token || null;
 }
 
-// Admin login only — the backend itself also rejects non-admin accounts.
+// Admin dashboard login. The login API also accepts customers (for account.html),
+// so the role is checked here; every admin API checks it again on the server.
 async function login(email, password) {
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
@@ -33,6 +34,7 @@ async function login(email, password) {
     });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || 'Login failed' };
+    if (data.user.role !== 'admin') return { ok: false, error: 'This is a customer account. Sign in from My Account instead.' };
     setSession(data.user, data.token);
     return { ok: true, user: data.user };
   } catch (err) {
@@ -243,3 +245,73 @@ function updateNavbarAuth() {
       </a>`;
   }
 }
+/* ═══════════════════════ CUSTOMER ACCOUNTS ═══════════════════════
+ * Optional: guest checkout keeps working. A customer session is stored separately
+ * from the admin one, so signing in on the shop never opens the dashboard and
+ * vice versa. account.html is the only place that signs in / out.
+ */
+const CUSTOMER_KEY = 'abs_customer_session';
+
+function getCustomer() {
+  try { const s = JSON.parse(localStorage.getItem(CUSTOMER_KEY)); return s && s.token ? s : null; }
+  catch { return null; }
+}
+function setCustomer(user, token) {
+  try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ ...user, token })); } catch { /* storage blocked */ }
+  syncAccountNav();
+  document.dispatchEvent(new CustomEvent('customer:changed'));
+}
+function clearCustomer() {
+  try { localStorage.removeItem(CUSTOMER_KEY); } catch { /* storage blocked */ }
+  syncAccountNav();
+  document.dispatchEvent(new CustomEvent('customer:changed'));
+}
+
+// fetch() wrapper for the signed-in customer. A 401 means the session ended
+// (password changed elsewhere, account deleted) → sign out locally.
+async function customerApi(method, path, body) {
+  const c = getCustomer();
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(c ? { Authorization: `Bearer ${c.token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && c) clearCustomer();
+    return { ok: res.ok, status: res.status, data, error: data.error || (res.ok ? null : 'Something went wrong. Please try again.') };
+  } catch {
+    return { ok: false, status: 0, data: {}, error: 'Could not reach the server. Please check your connection and try again.' };
+  }
+}
+
+async function customerSignIn(email, password) {
+  const r = await customerApi('POST', '/auth/login', { email, password });
+  if (r.ok) setCustomer(r.data.user, r.data.token);
+  return r;
+}
+async function customerRegister(fields) {
+  const r = await customerApi('POST', '/auth/register', fields);
+  if (r.ok) setCustomer(r.data.user, r.data.token);
+  return r;
+}
+function customerSignOut() {
+  clearCustomer();
+}
+
+// Navbar person icon (+ mobile menu link): "Sign in" or the customer's first name.
+function syncAccountNav() {
+  const c = getCustomer();
+  const first = c && c.name ? String(c.name).trim().split(/\s+/)[0] : '';
+  document.querySelectorAll('[data-account-link]').forEach(a => {
+    a.title = c ? `My account (${first})` : 'Sign in / My account';
+    a.setAttribute('aria-label', a.title);
+    a.classList.toggle('signed-in', !!c);
+  });
+  document.querySelectorAll('[data-account-label]').forEach(el => { el.textContent = c ? `My Account (${first})` : 'Sign In / My Account'; });
+}
+document.addEventListener('DOMContentLoaded', syncAccountNav);
+window.addEventListener('storage', e => {
+  if (e.key === CUSTOMER_KEY) { syncAccountNav(); document.dispatchEvent(new CustomEvent('customer:changed')); }
+});

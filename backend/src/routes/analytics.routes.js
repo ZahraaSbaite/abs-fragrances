@@ -4,8 +4,8 @@ const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 const TZ = 'Asia/Beirut';
-// Orders that count as revenue. Pending / Pending Payment / Cancelled are not money in yet.
-const PAID = `('Confirmed','Shipped','Delivered')`;
+// Orders that count as revenue. Pending / Pending Payment / Cancelled / Returned are not money in.
+const PAID = `('Confirmed','Shipped','Delivered','Return Requested')`;
 // One customer = one phone number, compared on its last 8 digits (ignores +961, spaces, dashes).
 const CLIENT_KEY = String.raw`RIGHT(regexp_replace(customer_phone, '\D', '', 'g'), 8)`;
 
@@ -116,17 +116,17 @@ router.get('/summary', requireAuth, requireAdmin, async (req, res) => {
       q(`SELECT oi.product_id, MAX(oi.product_name) AS name, SUM(oi.quantity)::int AS units,
                 SUM(oi.quantity * oi.price_cents)::bigint AS revenue
            FROM order_items oi JOIN orders o ON o.id = oi.order_id
-          WHERE o.status <> 'Cancelled' AND o.placed_at ${cur}
+          WHERE o.status NOT IN ('Cancelled','Returned') AND o.placed_at ${cur}
           GROUP BY oi.product_id, CASE WHEN oi.product_id IS NULL THEN oi.product_name END
           ORDER BY units DESC, revenue DESC LIMIT 10`),
       q(`SELECT COALESCE(b.name, 'No brand') AS name, SUM(oi.quantity)::int AS units, SUM(oi.quantity * oi.price_cents)::bigint AS revenue
            FROM order_items oi JOIN orders o ON o.id = oi.order_id
            JOIN products p ON p.id = oi.product_id LEFT JOIN brands b ON b.id = p.brand_id
-          WHERE o.status <> 'Cancelled' AND o.placed_at ${cur}
+          WHERE o.status NOT IN ('Cancelled','Returned') AND o.placed_at ${cur}
           GROUP BY 1 ORDER BY units DESC LIMIT 8`),
       q(`SELECT p.gender AS name, SUM(oi.quantity)::int AS units, SUM(oi.quantity * oi.price_cents)::bigint AS revenue
            FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
-          WHERE o.status <> 'Cancelled' AND o.placed_at ${cur}
+          WHERE o.status NOT IN ('Cancelled','Returned') AND o.placed_at ${cur}
           GROUP BY 1 ORDER BY units DESC`),
       q(`SELECT status, COUNT(*)::int AS count FROM orders WHERE placed_at ${cur} GROUP BY 1`),
       q(`SELECT ROUND(AVG(EXTRACT(EPOCH FROM (updated_at - placed_at)) / 3600)::numeric, 1)::float AS avg_hours, COUNT(*)::int AS n
@@ -137,7 +137,7 @@ router.get('/summary', requireAuth, requireAdmin, async (req, res) => {
       q(`SELECT p.id, p.name, COALESCE(b.name, '') AS brand FROM products p LEFT JOIN brands b ON b.id = p.brand_id
           WHERE p.in_stock AND NOT EXISTS (
             SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
-             WHERE oi.product_id = p.id AND o.status <> 'Cancelled' AND o.placed_at >= now() - interval '60 days')
+             WHERE oi.product_id = p.id AND o.status NOT IN ('Cancelled','Returned') AND o.placed_at >= now() - interval '60 days')
           ORDER BY p.name`, []),
       q(`SELECT path AS name, COUNT(*)::int AS views, COUNT(DISTINCT visitor_id)::int AS visitors
            FROM site_visits WHERE created_at ${cur} GROUP BY 1 ORDER BY views DESC LIMIT 8`),
@@ -157,10 +157,10 @@ router.get('/summary', requireAuth, requireAdmin, async (req, res) => {
                 COUNT(*)::int AS orders, SUM(total_cents)::bigint AS spent,
                 MIN(placed_at) AS first_order, MAX(placed_at) AS last_order
            FROM orders
-          WHERE status <> 'Cancelled' AND placed_at ${cur} AND ${CLIENT_KEY} <> ''
+          WHERE status NOT IN ('Cancelled','Returned') AND placed_at ${cur} AND ${CLIENT_KEY} <> ''
           GROUP BY 1 ORDER BY orders DESC, spent DESC LIMIT 10`),
       // New vs returning: returning = had an order before this period started.
-      q(`WITH o AS (SELECT ${CLIENT_KEY} AS k, placed_at FROM orders WHERE status <> 'Cancelled' AND ${CLIENT_KEY} <> '')
+      q(`WITH o AS (SELECT ${CLIENT_KEY} AS k, placed_at FROM orders WHERE status NOT IN ('Cancelled','Returned') AND ${CLIENT_KEY} <> '')
          SELECT COUNT(DISTINCT k)::int AS customers,
                 COUNT(DISTINCT k) FILTER (WHERE k IN (SELECT k FROM o WHERE placed_at < now() - make_interval(days => $1::int)))::int AS returning,
                 COUNT(DISTINCT k) FILTER (WHERE k IN (SELECT k FROM o WHERE placed_at ${cur} GROUP BY k HAVING COUNT(*) > 1))::int AS repeat_in_period

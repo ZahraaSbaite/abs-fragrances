@@ -30,6 +30,17 @@ router.put('/', requireAuth, requireAdmin, async (req, res) => {
       updates.push(`${field} = $${params.length}`);
     }
   }
+  // Whole-number settings: gift wrapping fee (cents) and the return window (days).
+  const INT_FIELDS = { gift_wrap_cents: [0, 100000], return_days: [0, 90] };
+  for (const [field, [min, max]] of Object.entries(INT_FIELDS)) {
+    if (req.body[field] === undefined) continue;
+    const n = Number(req.body[field]);
+    if (!Number.isInteger(n) || n < min || n > max) {
+      return res.status(400).json({ error: field === 'return_days' ? 'Return window must be 0–90 days' : 'Gift wrapping fee must be between $0 and $1000' });
+    }
+    params.push(n);
+    updates.push(`${field} = $${params.length}`);
+  }
   if (!updates.length) return res.status(400).json({ error: 'No fields to update' });
   updates.push('updated_at = now()');
 

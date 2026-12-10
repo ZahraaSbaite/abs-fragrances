@@ -2,11 +2,12 @@ const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { pool } = require('../db');
+const { pool, requireSchema } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { sendMail, isConfigured: mailAvailable } = require('../mailer');
 
 const router = express.Router();
+router.use(requireSchema); // token_version / password_resets are created on startup
 
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,10 +46,40 @@ async function verifyActingPassword(userId, password) {
   return bcrypt.compare(String(password), r.rows[0].password_hash);
 }
 
-// Registration is intentionally not exposed — there are no customer accounts.
-// Customers check out as guests; only admin accounts can log in.
+// POST /api/auth/register — customer sign-up. body: { name, email, password, phone? }
+// Accounts are optional: guest checkout keeps working. Always creates a 'customer'.
+router.post('/register', async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const phone = normalizePhone(req.body.phone);
 
-// POST /api/auth/login — admin only.
+  if (!name) return res.status(400).json({ error: 'Please enter your name.' });
+  if (name.length > 80) return res.status(400).json({ error: 'Name is too long.' });
+  if (!EMAIL_RE.test(email) || email.length > 160) return res.status(400).json({ error: 'Enter a valid email address.' });
+  if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD} characters.` });
+  if (password.length > 200) return res.status(400).json({ error: 'Password is too long.' });
+  if (phone && !PHONE_RE.test(phone)) return res.status(400).json({ error: 'Phone must include the country code, e.g. +96170123456' });
+
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const result = await pool.query(
+      `INSERT INTO users (name, email, password_hash, role, phone)
+       VALUES ($1, $2, $3, 'customer', $4)
+       RETURNING id, name, email, role, phone, address, created_at, token_version`,
+      [name, email, hash, phone || null]
+    );
+    const user = result.rows[0];
+    res.status(201).json({ user: publicUser(user), token: signToken(user) });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists. Try signing in instead.' });
+    console.error(err);
+    res.status(500).json({ error: 'Could not create the account' });
+  }
+});
+
+// POST /api/auth/login — admins and customers. The admin dashboard checks the
+// returned role itself, and every admin API also checks it (requireAdmin).
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
@@ -63,10 +94,6 @@ router.post('/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'Incorrect password.' });
 
-    if (user.role !== 'admin') {
-      return res.status(403).json({ error: 'This site has no customer accounts — admin access only.' });
-    }
-
     res.json({ user: publicUser(user), token: signToken(user) });
   } catch (err) {
     console.error(err);
@@ -77,17 +104,17 @@ router.post('/login', async (req, res) => {
 // ───────────────────────── FORGOT PASSWORD (verified by email) ─────────────────────────
 
 // POST /api/auth/forgot/request — body: { email }
-// Emails a 6-digit code to that admin's email address.
+// Emails a 6-digit code to that account's email address (admins and customers).
 router.post('/forgot/request', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (!mailAvailable()) return res.status(503).json({ error: 'Password recovery by email is not set up on the server yet.' });
 
-  // Same answer whether or not the account exists, so this can't be used to probe for admin emails.
-  const generic = { ok: true, message: 'If this email belongs to an admin, a 6-digit code has been sent to it. Check your inbox (and spam).' };
+  // Same answer whether or not the account exists, so this can't be used to probe for emails.
+  const generic = { ok: true, message: 'If an account uses this email, a 6-digit code has been sent to it. Check your inbox (and spam).' };
 
   try {
-    const r = await pool.query("SELECT id, name, email FROM users WHERE email = $1 AND role = 'admin'", [email]);
+    const r = await pool.query('SELECT id, name, email FROM users WHERE email = $1', [email]);
     const user = r.rows[0];
     if (!user) return res.json(generic);
 
@@ -114,7 +141,7 @@ router.post('/forgot/request', async (req, res) => {
       text: `Hi ${safeName},\n\nYour password reset code is ${code}.\nIt expires in ${RESET_TTL_MINUTES} minutes. If you didn't ask for this, ignore this email — your password stays the same.\n\nNever share this code with anyone.`,
       html: `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;color:#163846">
         <h2 style="margin:0 0 12px">Password reset</h2>
-        <p>Hi ${safeName}, use this code to reset your admin password:</p>
+        <p>Hi ${safeName}, use this code to reset your password:</p>
         <p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:16px 0">${code}</p>
         <p style="font-size:13px;color:#666">It expires in ${RESET_TTL_MINUTES} minutes. If you didn't ask for this, ignore this email — your password stays the same. Never share this code.</p>
       </div>`,
@@ -142,7 +169,7 @@ router.post('/forgot/reset', async (req, res) => {
 
   const invalid = { error: 'Invalid or expired code.' };
   try {
-    const u = await pool.query("SELECT id FROM users WHERE email = $1 AND role = 'admin'", [email]);
+    const u = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
     const user = u.rows[0];
     if (!user) return res.status(400).json(invalid);
 
@@ -220,6 +247,7 @@ router.put('/me', requireAuth, async (req, res) => {
 
   if (name !== undefined) {
     if (!String(name).trim()) return res.status(400).json({ error: 'Name cannot be empty' });
+    if (String(name).trim().length > 80) return res.status(400).json({ error: 'Name is too long' });
     params.push(String(name).trim()); updates.push(`name = $${params.length}`);
   }
   if (email !== undefined) {
@@ -229,10 +257,14 @@ router.put('/me', requireAuth, async (req, res) => {
   }
   if (phone !== undefined) {
     const p = normalizePhone(phone);
-    if (!PHONE_RE.test(p)) return res.status(400).json({ error: 'Phone must include the country code, e.g. +96170123456' });
-    params.push(p); updates.push(`phone = $${params.length}`);
+    if (p && !PHONE_RE.test(p)) return res.status(400).json({ error: 'Phone must include the country code, e.g. +96170123456' });
+    params.push(p || null); updates.push(`phone = $${params.length}`);
   }
-  if (address !== undefined) { params.push(address); updates.push(`address = $${params.length}`); }
+  if (address !== undefined) {
+    const a = String(address || '').trim();
+    if (a.length > 500) return res.status(400).json({ error: 'Address is too long' });
+    params.push(a || null); updates.push(`address = $${params.length}`);
+  }
   if (password) {
     if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD} characters` });
     if (!(await verifyActingPassword(req.user.id, current_password))) {
@@ -258,6 +290,26 @@ router.put('/me', requireAuth, async (req, res) => {
     console.error(err);
     if (err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists' });
     res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
+// DELETE /api/auth/me — a customer deletes their own account. body: { current_password }
+// Their orders stay (the business needs them) but are unlinked from the account
+// (user_id → NULL); wishlist, recently viewed and pending restock alerts are removed.
+router.delete('/me', requireAuth, async (req, res) => {
+  if (req.user.role !== 'customer') {
+    return res.status(400).json({ error: 'Admin accounts are removed from Manage Admins.' });
+  }
+  try {
+    if (!(await verifyActingPassword(req.user.id, (req.body || {}).current_password))) {
+      return res.status(403).json({ error: 'Your password is incorrect.' });
+    }
+    await pool.query('DELETE FROM restock_requests WHERE user_id = $1 AND notified_at IS NULL', [req.user.id]);
+    await pool.query("DELETE FROM users WHERE id = $1 AND role = 'customer'", [req.user.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not delete the account' });
   }
 });
 

@@ -164,6 +164,7 @@
             ${wishHeartHTML(p.id, 'wish-btn-modal')}
             <a href="${buildWaLink(`Hi! I'm interested in ${p.name}${brandName ? ' by ' + brandName : ''}. ${SITE}/perfume/${p.id}`)}" target="_blank" rel="noopener" class="btn btn-wa" style="flex:1;justify-content:center">WhatsApp Order</a>
           </div>
+          ${p.stock === false ? restockFormHTML(p) : ''}
           <button type="button" class="pdp-share" onclick="sharePerfume()">Share this perfume</button>
           ${trustHTML()}
         </div>

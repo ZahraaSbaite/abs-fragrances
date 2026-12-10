@@ -401,6 +401,7 @@ function openProductModal(productId) {
         WhatsApp Order
       </a>
     </div>
+    ${p.stock === false && typeof restockFormHTML === 'function' ? restockFormHTML(p) : ''}
     <a class="modal-full-link" href="${productUrl(p.id)}">View full details, reviews &amp; delivery info →</a>
     ${typeof relatedProductsHTML === 'function' ? relatedProductsHTML(p.id) : ''}`;
   overlay.classList.add('open');
@@ -510,6 +511,14 @@ document.addEventListener('DOMContentLoaded', () => {
   renderBundles();
 
   if (typeof updateCartBadge === 'function') updateCartBadge();
+
+  // Coming back from "Sign in" in the checkout → reopen the cart so they can finish ordering.
+  try {
+    if (sessionStorage.getItem('abs_open_cart') && typeof toggleCart === 'function') {
+      sessionStorage.removeItem('abs_open_cart');
+      if (getCart().length) { toggleCart(); if (typeof renderCheckoutForm === 'function') renderCheckoutForm(); }
+    }
+  } catch { /* storage blocked */ }
 
   // Navbar scroll
   const nav = document.getElementById('navbar');

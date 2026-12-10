@@ -22,12 +22,16 @@
     Shipped: 'Your order is on its way to you.',
     Delivered: 'Your order has been delivered. Enjoy your fragrance!',
     Cancelled: 'This order was cancelled. If this is unexpected, please contact us on WhatsApp.',
+    'Return Requested': "We've received your return request and will contact you to arrange it.",
+    Returned: 'This order was returned.',
   };
 
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  function resultHTML(o) {
-    const idx = o.status === 'Pending Payment' ? 0 : STEPS.findIndex(s => s.status === o.status);
+  // Also used by account.html ("My Orders"); `extra` is HTML added at the bottom of the card.
+  function resultHTML(o, extra = '') {
+    const returning = o.status === 'Return Requested' || o.status === 'Returned';
+    const idx = o.status === 'Pending Payment' ? 0 : returning ? STEPS.length - 1 : STEPS.findIndex(s => s.status === o.status);
     const cancelled = o.status === 'Cancelled';
     const steps = cancelled ? '' : `
       <ol class="track-steps">
@@ -41,19 +45,23 @@
             <div class="track-label">Order</div>
             <div class="track-id">${escapeHtml(o.id)}</div>
           </div>
-          <span class="track-status ${cancelled ? 'cancelled' : o.status === 'Delivered' ? 'delivered' : ''}">${escapeHtml(o.status)}</span>
+          <span class="track-status ${cancelled || o.status === 'Returned' ? 'cancelled' : o.status === 'Delivered' ? 'delivered' : ''}">${escapeHtml(o.status)}</span>
         </header>
         ${steps}
         <p class="track-message">${MESSAGES[o.status] || ''}</p>
+        ${o.is_gift ? `<p class="track-gift">🎁 Gift${o.recipient_name ? ` for ${escapeHtml(o.recipient_name)}` : ''}${o.gift_wrap ? ' · gift wrapped' : ''}${o.gift_message ? `<br><em>“${escapeHtml(o.gift_message)}”</em>` : ''}</p>` : ''}
         <ul class="track-items">
           ${o.items.map(i => `<li><span>${i.quantity} × ${escapeHtml(i.name)}</span><span>${formatPrice(i.price_cents * i.quantity)}</span></li>`).join('')}
           <li class="track-sub"><span>Delivery</span><span>${formatPrice(o.delivery_cents)}</span></li>
+          ${o.gift_wrap_cents ? `<li class="track-sub"><span>Gift wrapping</span><span>${formatPrice(o.gift_wrap_cents)}</span></li>` : ''}
           <li class="track-total"><span>Total · ${escapeHtml(o.payment_method)}</span><span>${formatPrice(o.total_cents)}</span></li>
         </ul>
         <div class="track-dates">Placed ${fmtDate(o.placed_at)}${o.updated_at && o.updated_at !== o.placed_at ? ` · Last update ${fmtDate(o.updated_at)}` : ''}</div>
+        ${extra}
         <a class="pdp-help" href="${buildWaLink(`Hi! I have a question about my order ${o.id}.`)}" target="_blank" rel="noopener">Questions about this order? Chat with us on WhatsApp →</a>
       </article>`;
   }
+  window.orderCardHTML = resultHTML;
 
   async function lookup(id, phone) {
     const btn = $('trackBtn'), err = $('trackError'), out = $('trackResult');
@@ -78,6 +86,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!$('trackForm')) return; // account.html loads this file only for orderCardHTML
     let last = {};
     try { last = JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || '{}') || {}; } catch { /* ignore */ }
     const params = new URLSearchParams(location.search);

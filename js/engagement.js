@@ -1,8 +1,10 @@
 /**
  * ABS FRAGRANCES — engagement.js
  * Wishlist ("Saved"), Recently viewed, and "You may also like".
- * Everything is kept in this browser's localStorage — no account or server needed.
- * Load after products.js and main.js.
+ * Kept in this browser's localStorage, so it works without an account. When a customer
+ * is signed in (js/auth.js), both lists are also saved to their account and merged
+ * on every page load, so they follow the customer to other devices.
+ * Load after auth.js, products.js and main.js.
  */
 
 const WISHLIST_KEY = 'abs_wishlist';
@@ -29,6 +31,7 @@ function toggleWishlist(id) {
   const adding = i === -1;
   if (adding) list.unshift(id); else list.splice(i, 1);
   writeIdList(WISHLIST_KEY, list);
+  pushListToAccount('wishlist');
   syncWishlistUI();
   const p = PRODUCTS[id];
   if (typeof showToast === 'function') {
@@ -73,12 +76,58 @@ function recordProductView(id) {
   const list = getRecentlyViewed().filter(x => x !== id);
   list.unshift(id);
   writeIdList(RECENT_KEY, list.slice(0, RECENT_MAX));
+  pushListToAccount('recent');
   renderRecentlyViewed();
 }
 
 function clearRecentlyViewed() {
   writeIdList(RECENT_KEY, []);
+  pushListToAccount('recent');
   renderRecentlyViewed();
+}
+
+/* ─── Account sync (signed-in customers only) ─── */
+const _listPushTimers = {};
+function signedInCustomer() { return typeof getCustomer === 'function' ? getCustomer() : null; }
+
+// Saves the local list to the account, debounced so quick taps send one request.
+function pushListToAccount(kind) {
+  if (!signedInCustomer()) return;
+  clearTimeout(_listPushTimers[kind]);
+  _listPushTimers[kind] = setTimeout(() => {
+    const ids = kind === 'wishlist' ? getWishlist() : getRecentlyViewed();
+    customerApi('PUT', `/account/lists/${kind}`, { product_ids: ids });
+  }, 700);
+}
+
+// On page load / sign-in: merge this browser's lists with the account's (this browser's
+// entries first), keep the result locally and save it back if anything was added.
+let _listsPulled = false;
+async function pullListsFromAccount() {
+  if (_listsPulled || !signedInCustomer()) return;
+  _listsPulled = true;
+  const r = await customerApi('GET', '/account/lists');
+  if (!r.ok) { _listsPulled = false; return; }
+  const merge = (local, remote, max) => [...new Set([...local, ...(remote || [])])].slice(0, max);
+  const wish = merge(getWishlist(), r.data.wishlist, 200);
+  const recent = merge(getRecentlyViewed(), r.data.recent, RECENT_MAX);
+  writeIdList(WISHLIST_KEY, wish);
+  writeIdList(RECENT_KEY, recent);
+  if (wish.length !== (r.data.wishlist || []).length || wish.some((id, i) => id !== r.data.wishlist[i])) pushListToAccount('wishlist');
+  if (recent.length !== (r.data.recent || []).length || recent.some((id, i) => id !== r.data.recent[i])) pushListToAccount('recent');
+  syncWishlistUI();
+  renderRecentlyViewed();
+  document.dispatchEvent(new CustomEvent('wishlist:updated'));
+}
+
+// Signing out on a shared device shouldn't leave that person's saved perfumes behind.
+function clearLocalLists() {
+  writeIdList(WISHLIST_KEY, []);
+  writeIdList(RECENT_KEY, []);
+  _listsPulled = false;
+  syncWishlistUI();
+  renderRecentlyViewed();
+  document.dispatchEvent(new CustomEvent('wishlist:updated'));
 }
 
 // Small card used by both "Recently viewed" and "You may also like".
@@ -102,6 +151,37 @@ function renderRecentlyViewed() {
   const items = getRecentlyViewed().map(id => PRODUCTS[id]).filter(Boolean).slice(0, 8);
   sec.hidden = items.length === 0;
   row.innerHTML = items.map(miniCardHTML).join('');
+}
+
+/* ─── Back-in-stock alert ("Notify me") ─── */
+// Shown under the disabled Add to Cart button of an out-of-stock perfume.
+function restockFormHTML(p) {
+  const c = typeof getCustomer === 'function' ? getCustomer() : null;
+  return `
+    <form class="restock-form" data-product="${escapeAttr(p.id)}" onsubmit="submitRestockForm(event)">
+      <div class="restock-title">Email me when it's back</div>
+      <div class="restock-row">
+        <label class="sr-only" for="restock-${escapeAttr(p.id)}">Your email</label>
+        <input id="restock-${escapeAttr(p.id)}" type="email" name="email" required maxlength="160" autocomplete="email"
+          placeholder="your@email.com" value="${escapeAttr((c && c.email) || '')}" />
+        <button type="submit" class="btn btn-outline">Notify me</button>
+      </div>
+      <p class="restock-msg" role="status" hidden></p>
+    </form>`;
+}
+
+async function submitRestockForm(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn = form.querySelector('button');
+  const msg = form.querySelector('.restock-msg');
+  btn.disabled = true;
+  const r = await customerApi('POST', `/products/${encodeURIComponent(form.dataset.product)}/notify`, { email: form.email.value.trim() });
+  btn.disabled = false;
+  msg.hidden = false;
+  msg.classList.toggle('error', !r.ok);
+  msg.textContent = r.ok ? (r.data.message || "Done — we'll email you when it's back.") : r.error;
+  if (r.ok) form.querySelector('.restock-row').hidden = true;
 }
 
 /* ─── You may also like ─── */
@@ -141,7 +221,9 @@ function relatedProductsHTML(id) {
 document.addEventListener('DOMContentLoaded', () => {
   syncWishlistUI();
   renderRecentlyViewed();
+  pullListsFromAccount();
 });
+document.addEventListener('customer:changed', () => { if (signedInCustomer()) pullListsFromAccount(); });
 document.addEventListener('catalog:updated', () => {
   syncWishlistUI();
   renderRecentlyViewed();

@@ -19,6 +19,8 @@ const ORDER_STATUSES = [
   { key: 'Shipped', label: 'Shipped', color: '#e65100', bg: '#fff3e0' },
   { key: 'Delivered', label: 'Delivered', color: '#2e7d32', bg: '#e8f5e9' },
   { key: 'Cancelled', label: 'Cancelled', color: '#c0392b', bg: 'rgba(192,57,43,.1)' },
+  { key: 'Return Requested', label: 'Return Requested', color: '#ad1457', bg: '#fce4ec' },
+  { key: 'Returned', label: 'Returned', color: '#546e7a', bg: '#eceff1' },
 ];
 function statusMeta(key) { return ORDER_STATUSES.find(s => s.key === key) || { label: key, color: 'var(--muted)', bg: 'var(--bg)' }; }
 function statusBadge(key) { const m = statusMeta(key); return `<span style="font-family:var(--sans);font-size:.6rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.25rem .7rem;background:${m.bg};color:${m.color};white-space:nowrap">${m.label}</span>`; }
@@ -63,12 +65,21 @@ async function loadOrdersData() {
   refreshPendingBadge();
   return ordersCache;
 }
+// product id → number of customers waiting for a "back in stock" email
+let restockWaiting = {};
+async function loadRestockWaiting() {
+  try {
+    const res = await fetch(`${API_BASE}/products/restock/waiting`, { headers: { Authorization: `Bearer ${getToken()}` }, cache: 'no-store' });
+    if (res.ok) restockWaiting = (await res.json()).waiting || {};
+  } catch { /* optional extra — the list still works without it */ }
+}
 async function loadProductsData() {
-  await initProducts(true); // force: the dashboard always needs live data, not the cached-once copy
+  // force: the dashboard always needs live data, not the cached-once copy
+  await Promise.all([initProducts(true), loadRestockWaiting()]);
   return Object.values(PRODUCTS);
 }
 function refreshPendingBadge() {
-  const cnt = ordersCache.filter(o => o.status === 'Pending' || o.status === 'Pending Payment').length;
+  const cnt = ordersCache.filter(o => o.status === 'Pending' || o.status === 'Pending Payment' || o.status === 'Return Requested').length;
   const b = document.getElementById('pendingBadge'); if (b) { b.textContent = cnt; b.style.display = cnt > 0 ? '' : 'none'; }
 }
 let messagesCache = [];
@@ -107,8 +118,8 @@ async function setOrderStatus(id, ns) {
     renderOrders();
   } catch (err) { showToast(err.message || 'Failed to update status', 'error'); }
 }
-// Only finished orders can be deleted: Delivered or Cancelled.
-const DELETABLE_ORDER_STATUSES = ['Delivered', 'Cancelled'];
+// Only finished orders can be deleted: Delivered, Cancelled or Returned.
+const DELETABLE_ORDER_STATUSES = ['Delivered', 'Cancelled', 'Returned'];
 function canDeleteOrder(o) { return !!o && DELETABLE_ORDER_STATUSES.includes(o.status); }
 
 // Talks to the API directly, so deleting never depends on another script file being up to date.
@@ -125,7 +136,7 @@ async function deleteOrderRequest(id) {
 function deleteOrder(id) {
   const order = ordersCache.find(o => o.id === id);
   if (!canDeleteOrder(order)) {
-    showToast('Only Delivered or Cancelled orders can be deleted.', 'error');
+    showToast('Only Delivered, Cancelled or Returned orders can be deleted.', 'error');
     return;
   }
   confirm2('Delete Order?', 'Order ' + id + ' will be permanently removed.', async () => {
@@ -406,7 +417,7 @@ function renderOrders() {
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>Clear ▾
         </button>
         <div id="clearOrdersMenu" onclick="event.stopPropagation()" style="display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:260px;background:var(--white);box-shadow:0 10px 34px rgba(22,56,70,.2);z-index:30;padding:.4rem">
-          ${['Cancelled', 'Delivered'].map(st => { const n = cs(st); return `<button ${n ? '' : 'disabled'} onclick="clearOrdersByStatus('${st}')" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;padding:.75rem .9rem;background:none;border:0;text-align:left;font-family:var(--sans);font-size:.75rem;color:var(--navy);cursor:${n ? 'pointer' : 'not-allowed'};opacity:${n ? 1 : .4}" onmouseover="if(!this.disabled)this.style.background='rgba(22,56,70,.06)'" onmouseout="this.style.background='none'"><span>Clear ${st.toLowerCase()} orders</span><span style="color:var(--muted)">${n}</span></button>`; }).join('')}
+          ${['Cancelled', 'Delivered', 'Returned'].map(st => { const n = cs(st); return `<button ${n ? '' : 'disabled'} onclick="clearOrdersByStatus('${st}')" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;padding:.75rem .9rem;background:none;border:0;text-align:left;font-family:var(--sans);font-size:.75rem;color:var(--navy);cursor:${n ? 'pointer' : 'not-allowed'};opacity:${n ? 1 : .4}" onmouseover="if(!this.disabled)this.style.background='rgba(22,56,70,.06)'" onmouseout="this.style.background='none'"><span>Clear ${st.toLowerCase()} orders</span><span style="color:var(--muted)">${n}</span></button>`; }).join('')}
         </div>
       </div>
     </div>
@@ -425,7 +436,7 @@ function renderOrderRows(orders) {
     <td><strong style="font-size:.78rem">${o.id}</strong></td>
     <td style="font-size:.78rem;color:var(--muted)">${Orders.formatDate(o.placed_at)}</td>
     <td><div style="font-size:.8rem">${esc(o.customer_name)}</div><div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_phone)}</div>${o.customer_email ? `<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_email)}</div>` : ''}<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_address)}</div>${o.location_url ? `<a href="${esc(o.location_url)}" target="_blank" style="font-size:.68rem;color:var(--gold)">📍 View on Map</a>` : ''}</td>
-    <td style="font-size:.75rem;color:var(--muted);max-width:180px">${(o.items || []).map(i => `${esc(i.product_name)} ×${i.quantity}`).join('<br/>')}</td>
+    <td style="font-size:.75rem;color:var(--muted);max-width:180px">${(o.items || []).map(i => `${esc(i.product_name)} ×${i.quantity}`).join('<br/>')}${orderExtrasHTML(o)}</td>
     <td style="font-size:.8rem;font-weight:500">${formatPrice(o.total_cents)}<div style="font-size:.62rem;color:var(--muted);font-weight:400;margin-top:.2rem">${esc(o.payment_method || 'Cash on Delivery')}</div></td>
     <td>${statusBadge(o.status)}</td>
     <td><select class="status-sel" onchange="setOrderStatus('${o.id}',this.value)"><option value="">Change…</option>${ORDER_STATUSES.map(s => `<option value="${s.key}" ${o.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select></td>
@@ -433,11 +444,25 @@ function renderOrderRows(orders) {
       <a href="https://wa.me/${(o.customer_phone || '').replace(/\D/g, '')}" target="_blank" class="btn btn-wa btn-sm btn-icon" title="WhatsApp">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       </a>
-      <button class="btn btn-danger btn-sm btn-icon" ${canDeleteOrder(o) ? `onclick="deleteOrder('${o.id}')" title="Delete order"` : 'disabled style="opacity:.3;cursor:not-allowed" title="Only Delivered or Cancelled orders can be deleted"'}>
+      <button class="btn btn-danger btn-sm btn-icon" ${canDeleteOrder(o) ? `onclick="deleteOrder('${o.id}')" title="Delete order"` : 'disabled style="opacity:.3;cursor:not-allowed" title="Only Delivered, Cancelled or Returned orders can be deleted"'}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
       </button>
     </td>
   </tr>`).join('');
+}
+// Gift details, customer cancel/return reasons and "has an account" under the items.
+function orderExtrasHTML(o) {
+  const box = (bg, color, html) => `<div style="margin-top:.5rem;padding:.4rem .55rem;background:${bg};color:${color};font-size:.68rem;line-height:1.5">${html}</div>`;
+  let out = '';
+  if (o.is_gift) {
+    out += box('rgba(196,162,112,.14)', 'var(--navy)', `🎁 <strong>Gift</strong>${o.gift_wrap ? ' · wrap it' : ''}`
+      + (o.recipient_name ? `<br/>For: ${esc(o.recipient_name)}${o.recipient_phone ? ` (${esc(o.recipient_phone)})` : ''}` : '')
+      + (o.gift_message ? `<br/>Card: “${esc(o.gift_message)}”` : ''));
+  }
+  if (o.status === 'Cancelled' && o.cancel_reason) out += box('rgba(192,57,43,.08)', '#c0392b', `Customer cancelled: ${esc(o.cancel_reason)}`);
+  if (o.return_reason) out += box('#fce4ec', '#ad1457', `Return reason: ${esc(o.return_reason)}`);
+  if (o.user_id) out += `<div style="margin-top:.4rem;font-size:.62rem;color:var(--gold)">● Customer account</div>`;
+  return out;
 }
 function filterOrders(s) { orderFilterStatus = s; renderOrders(); }
 function applyOrderSearch() {
@@ -501,7 +526,7 @@ function renderProdRows(prods) {
   return prods.map(p => {
     const thumb = p.image ? `<img src="${esc(p.image)}" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextSibling.style.display='flex'">` : '';
     const fallback = `<span style="${p.image ? 'display:none;' : ''}width:100%;height:100%;align-items:center;justify-content:center;font-size:1.4rem;display:flex">${getBrandEmoji(p.brand)}</span>`;
-    const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>`;
+    const stockBadge = p.stock !== false ? `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(39,174,96,.12);color:#2e7d32">In Stock</span>` : `<span style="font-size:.6rem;font-family:var(--sans);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .6rem;background:rgba(192,57,43,.08);color:var(--danger)">Out</span>${restockWaiting[p.id] ? `<div style="font-family:var(--sans);font-size:.62rem;color:var(--gold);margin-top:.3rem" title="They get an email automatically when you set this perfume back to In Stock">🔔 ${restockWaiting[p.id]} waiting</div>` : ''}`;
     return `<tr data-name="${(p.name || '').toLowerCase()}" data-brand="${p.brand || ''}" data-gender="${p.gender || ''}">
       <td><div style="width:48px;height:56px;overflow:hidden;background:var(--bg)">${thumb}${fallback}</div></td>
       <td><div style="font-weight:400;font-size:.82rem;color:var(--navy);display:flex;align-items:center;gap:.4rem">${esc(p.name)}${p.isFeatured ? '<span title="Featured on homepage">⭐</span>' : ''}</div><div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.2rem">${p.badge ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;background:rgba(196,162,112,.15);color:var(--gold)">${esc(p.badge)}</span>` : ''}${p.isInspired ? `<span style="font-size:.55rem;font-family:var(--sans);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.15rem .5rem;border:1px solid rgba(196,162,112,.4);color:var(--gold)">Inspired By</span>` : ''}</div></td>
@@ -1299,6 +1324,14 @@ function renderSiteSettings() {
         <div class="form-group"><label class="form-label" for="${f.id}">${f.label}</label>
           <textarea class="form-input" id="${f.id}" rows="2" maxlength="2000" placeholder="${esc(f.placeholder)}">${esc(s[f.field] || '')}</textarea></div>`).join('')}
     </div>
+    <div class="dash-form-section" style="margin-top:2rem">
+      <h3 style="font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:.4rem">Gifts &amp; Returns</h3>
+      <p style="font-family:var(--sans);font-size:.78rem;color:var(--muted);margin-bottom:1.4rem">Used at checkout and in customers' My Account page.</p>
+      <div class="form-group"><label class="form-label" for="ssGiftWrap">Gift wrapping fee ($) — 0 means free</label>
+        <input class="form-input" id="ssGiftWrap" type="number" min="0" max="1000" step="0.5" value="${((Number(s.gift_wrap_cents) || 0) / 100).toFixed(2)}"/></div>
+      <div class="form-group"><label class="form-label" for="ssReturnDays">Return window (days after delivery) — 0 turns off online return requests</label>
+        <input class="form-input" id="ssReturnDays" type="number" min="0" max="90" step="1" value="${s.return_days == null ? 7 : Number(s.return_days)}"/></div>
+    </div>
     <div id="ssgError" style="color:var(--danger);font-family:var(--sans);font-size:.78rem;display:none;margin-bottom:1rem"></div>
     <div class="profile-actions">
       <button class="btn btn-gold" id="ssgSaveBtn" onclick="saveSiteSettingsForm()">Save Changes</button>
@@ -1321,6 +1354,12 @@ async function saveSiteSettingsForm() {
     payload[ch.field] = val;
   }
   for (const f of STORE_INFO) payload[f.field] = document.getElementById(f.id).value.trim();
+  const wrap = Number(document.getElementById('ssGiftWrap').value || 0);
+  const days = Number(document.getElementById('ssReturnDays').value || 0);
+  if (!(wrap >= 0 && wrap <= 1000)) { errEl.textContent = 'Gift wrapping fee must be between $0 and $1000.'; errEl.style.display = 'block'; return; }
+  if (!Number.isInteger(days) || days < 0 || days > 90) { errEl.textContent = 'Return window must be a whole number of days, 0–90.'; errEl.style.display = 'block'; return; }
+  payload.gift_wrap_cents = Math.round(wrap * 100);
+  payload.return_days = days;
 
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
