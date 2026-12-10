@@ -49,7 +49,13 @@ app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 
 // Generous limit across the whole API so normal browsing is never affected,
 // just abusive/automated traffic.
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false }));
+// Reading the catalog (perfumes, brands, photos, sales, bundles, settings) is not counted:
+// those answers are cached, and many customers in Lebanon share one internet address
+// (carrier-grade NAT), so counting them blocked real shoppers, who then saw the older
+// saved catalog. Writes and everything else keep the limit; logins/orders have their own below.
+const CATALOG_READ = /^\/(products|sales|bundles|settings|categories)(\/|$)/;
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false,
+  skip: (req) => req.method === 'GET' && CATALOG_READ.test(req.path) }));
 // Login gets its own tight limit — this is what actually matters for brute-force protection.
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many login attempts. Please try again in a few minutes.' } });
