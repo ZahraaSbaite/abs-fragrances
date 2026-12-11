@@ -60,7 +60,83 @@ const Orders = (() => {
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  return { placeGuestOrder, fetchAll, fetchOne, updateStatus, deleteOrder, statusColor, formatDate };
+  // Photos from phones can be several MB: shrink to at most 1600px and send as JPEG.
+  function imageToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('Please choose a photo or screenshot.')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image. Please try a screenshot (JPG or PNG).')); };
+      img.src = url;
+    });
+  }
+
+  // Customer sends their Wish Money payment proof. Works with the order's phone number
+  // (guest) or, when signed in, with the account that placed the order.
+  async function uploadPaymentProof(orderId, file, phone, submit) {
+    const image = await imageToDataUrl(file);
+    const customer = typeof getCustomer === 'function' ? getCustomer() : null;
+    let res;
+    try {
+      res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}/payment-proof`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(customer ? { Authorization: `Bearer ${customer.token}` } : {}) },
+        body: JSON.stringify({ image, phone: phone || '', submit: !!submit }),
+      });
+    } catch { throw new Error('Could not reach the store. Check your connection and try again.'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not upload the payment proof.');
+    return data;
+  }
+
+  // Customer tapped Done after paying by Wish Money: only now does the order reach the admin.
+  async function submitOrder(orderId, phone) {
+    const customer = typeof getCustomer === 'function' ? getCustomer() : null;
+    let res;
+    try {
+      res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(customer ? { Authorization: `Bearer ${customer.token}` } : {}) },
+        body: JSON.stringify({ phone: phone || '' }),
+      });
+    } catch { throw new Error('Could not reach the store. Check your connection and try again.'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not send your order. Please try again.');
+    return data;
+  }
+
+  // Admin: mark an order paid / not paid.
+  async function setPaid(id, paid, token) {
+    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(id)}/paid`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ paid: !!paid }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to update payment');
+    return data.order;
+  }
+  // Admin: the payment proof screenshot, as a temporary object URL.
+  async function fetchPaymentProof(id, token) {
+    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(id)}/payment-proof`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Could not load the payment proof'); }
+    return URL.createObjectURL(await res.blob());
+  }
+
+  return { placeGuestOrder, fetchAll, fetchOne, updateStatus, deleteOrder, statusColor, formatDate,
+    uploadPaymentProof, submitOrder, setPaid, fetchPaymentProof };
 })();
 window.Orders = Orders;
 
@@ -88,9 +164,9 @@ function renderCheckoutForm() {
       <div class="checkout-gift">
         <label class="checkout-check"><input type="checkbox" name="is_gift" id="giftToggle"> This order is a gift</label>
         <div class="checkout-gift-fields" id="giftFields" hidden>
-          <p class="checkout-gift-hint">If it goes straight to the person receiving it, put their address above and add their name and phone here.</p>
+          <p class="checkout-gift-hint">If it goes straight to the person receiving it, put their address above. We need their phone number to arrange the delivery.</p>
           <label>Recipient name (optional)<input type="text" name="recipient_name" maxlength="80"></label>
-          <label>Recipient phone (optional)<input type="tel" name="recipient_phone" maxlength="30"></label>
+          <label>Recipient phone<input type="tel" name="recipient_phone" autocomplete="off" maxlength="30"></label>
           <label>Gift message (optional)<textarea name="gift_message" maxlength="300" placeholder="We'll include it on a card"></textarea></label>
           <label class="checkout-check"><input type="checkbox" name="gift_wrap"> Gift wrapping${wrapCents ? ` (+${formatPrice(wrapCents)})` : ' (free)'}</label>
         </div>
@@ -113,6 +189,8 @@ function renderCheckoutForm() {
   document.getElementById('checkoutForm').addEventListener('submit', handleCheckoutSubmit);
   document.getElementById('giftToggle').addEventListener('change', e => {
     document.getElementById('giftFields').hidden = !e.target.checked;
+    // Required only for gifts (a hidden required field would block normal orders).
+    e.target.form.recipient_phone.required = e.target.checked;
   });
 }
 function shareLocation() {
@@ -171,7 +249,7 @@ async function handleCheckoutSubmit(e) {
     // Pre-fills track-order.html on this device.
     try { localStorage.setItem('abs_last_order', JSON.stringify({ id: order.id, phone: form.customer_phone.value.trim() })); } catch { /* storage blocked */ }
     if (paymentMethod === 'Wish Money') {
-      renderWishMoneyInstructions(order);
+      renderWishMoneyInstructions(order, form.customer_phone.value.trim());
     } else {
       renderCartDrawer();
       closeCart();
@@ -185,17 +263,17 @@ async function handleCheckoutSubmit(e) {
     submitBtn.textContent = 'Confirm Order';
   }
 }
-function renderWishMoneyInstructions(order) {
+function renderWishMoneyInstructions(order, phone) {
   const body = document.getElementById('cartBody');
   if (!body) return;
   const footer = document.querySelector('.cart-footer');
   if (footer) footer.style.display = 'none';
   const number = (window.SITE_SETTINGS && window.SITE_SETTINGS.wish_money_number) || '';
+  wishMoneyPending = { id: order.id, phone };
   body.innerHTML = `
     <div class="wm-instructions">
-      <div class="wm-icon">💸</div>
       <h3>Almost there!</h3>
-      <p>Your order <strong>${order.id}</strong> is reserved. Send the amount below via Wish Money to confirm it — we'll verify the payment and start processing your order.</p>
+      <p>Your order <strong>${order.id}</strong> is reserved. Send the amount below via Wish Money, then tap <strong>Done</strong>. We only receive your order once you tap Done.</p>
       <div class="wm-box">
         <div class="wm-row">
           <span class="wm-row-label">Amount to Send</span>
@@ -208,10 +286,54 @@ function renderWishMoneyInstructions(order) {
             : `<span class="wm-row-val" style="font-size:.82rem;color:var(--danger)">Not set yet — contact us on WhatsApp</span>`}
         </div>
       </div>
-      <p>Once we receive your payment, your order moves to processing automatically. You can follow it on <a href="track-order.html?id=${order.id}">Track My Order</a>. Questions? Message us on WhatsApp with your order ID.</p>
-      <button type="button" class="checkout-submit-btn" onclick="finishWishMoneyOrder()">Done</button>
+      ${paymentProofFormHTML(order.id, phone)}
+      <p>Once we check your payment, your order moves to processing. You can follow it on <a href="track-order.html?id=${order.id}">Track My Order</a>. Questions? Message us on WhatsApp with your order ID.</p>
+      <div class="proof-status error" id="wmDoneError" role="alert"></div>
+      <button type="button" class="checkout-submit-btn" id="wmDoneBtn" onclick="finishWishMoneyOrder()">Done, I've paid</button>
     </div>`;
 }
+let wishMoneyPending = null; // the Wish Money order on screen, sent to the admin on Done
+
+/* ── Wish Money payment proof: one upload box, used at checkout, on Track My Order and in My Account ── */
+// submit: true outside checkout (Track My Order / My Account), where there is no Done button:
+// sending the proof then also sends an order whose Done was never tapped.
+function paymentProofFormHTML(orderId, phone, alreadySent, submit) {
+  return `
+    <form class="proof-form" data-proof-order="${escapeAttr(orderId)}" data-proof-phone="${escapeAttr(phone || '')}"${submit ? ' data-proof-submit' : ''}>
+      <div class="proof-title">Payment proof</div>
+      <p class="proof-hint">${alreadySent
+        ? 'We have your proof and will check it soon. Sent the wrong picture? Upload a new one.'
+        : 'After sending the money, upload a screenshot of the Wish Money transfer so we can confirm your payment faster.'}</p>
+      <label class="proof-btn">
+        <input type="file" accept="image/*" data-proof-file hidden>
+        <span>${alreadySent ? 'Upload a new screenshot' : 'Upload screenshot'}</span>
+      </label>
+      <div class="proof-status" role="status" aria-live="polite"></div>
+    </form>`;
+}
+document.addEventListener('change', async e => {
+  const input = e.target.closest && e.target.closest('[data-proof-file]');
+  if (!input || !input.files || !input.files[0]) return;
+  const form = input.closest('[data-proof-order]');
+  const status = form.querySelector('.proof-status');
+  const btn = form.querySelector('.proof-btn');
+  btn.classList.add('busy');
+  status.className = 'proof-status';
+  status.textContent = 'Uploading…';
+  try {
+    await Orders.uploadPaymentProof(form.dataset.proofOrder, input.files[0], form.dataset.proofPhone, form.hasAttribute('data-proof-submit'));
+    status.className = 'proof-status ok';
+    status.textContent = 'Thank you! We received your payment proof and will confirm your payment soon.';
+    btn.querySelector('span').textContent = 'Upload a new screenshot';
+    form.dispatchEvent(new CustomEvent('payment-proof:sent', { bubbles: true, detail: { id: form.dataset.proofOrder } }));
+  } catch (err) {
+    status.className = 'proof-status error';
+    status.textContent = err.message || 'Could not upload the payment proof.';
+  } finally {
+    btn.classList.remove('busy');
+    input.value = '';
+  }
+});
 function copyWishMoneyNumber() {
   const el = document.getElementById('wmNumberVal');
   if (!el) return;
@@ -219,7 +341,38 @@ function copyWishMoneyNumber() {
     .then(() => showToast('Number copied ✓', 'success'))
     .catch(() => showToast('Could not copy — please copy it manually', 'error'));
 }
-function finishWishMoneyOrder() {
+async function finishWishMoneyOrder() {
+  const btn = document.getElementById('wmDoneBtn');
+  const err = document.getElementById('wmDoneError');
+  if (wishMoneyPending) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending your order…'; }
+    if (err) err.textContent = '';
+    try {
+      await Orders.submitOrder(wishMoneyPending.id, wishMoneyPending.phone);
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "Done, I've paid"; }
+      if (err) err.textContent = e.message;
+      return;
+    }
+    showToast(`Thank you! We received order ${wishMoneyPending.id} and will confirm your payment soon.`, 'success');
+    wishMoneyPending = null;
+  }
   renderCartDrawer();
   closeCart();
 }
+
+// "Done, I've paid" on Track My Order / My Account, for a Wish Money order left without Done.
+document.addEventListener('click', async e => {
+  const btn = e.target.closest && e.target.closest('[data-submit-order]');
+  if (!btn) return;
+  const box = btn.closest('.wm-done');
+  const status = box && box.querySelector('.proof-status');
+  btn.disabled = true;
+  try {
+    await Orders.submitOrder(btn.dataset.submitOrder, btn.dataset.submitPhone);
+    if (box) box.innerHTML = '<div class="proof-status ok">Thank you! We received your order and will confirm your payment soon.</div>';
+  } catch (err) {
+    btn.disabled = false;
+    if (status) { status.className = 'proof-status error'; status.textContent = err.message; }
+  }
+});

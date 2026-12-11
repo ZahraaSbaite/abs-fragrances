@@ -916,11 +916,12 @@ a.catalog-card-name:hover { color: var(--gold); }
 .notif-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
 .notif-item { display: flex; align-items: center; gap: 1rem; background: var(--white); box-shadow: var(--shadow-sm); padding: 1rem 1.2rem; border-left: 3px solid transparent; }
 .notif-item.unread { border-left-color: var(--gold); }
-.notif-icon { font-size: 1.3rem; flex: 0 0 auto; }
+.notif-icon { flex: 0 0 auto; min-width: 4.6rem; text-align: center; font-family: var(--sans); font-size: .66rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--gold); padding: .3rem .45rem; }
+.notif-icon.notif-order { background: var(--gold); color: var(--white); }
 .notif-body { flex: 1; min-width: 0; }
 .notif-msg { font-family: var(--sans); font-size: .88rem; color: var(--ink); line-height: 1.5; margin-bottom: .15rem; }
 .notif-item .btn { flex: 0 0 auto; }
-@media (max-width: 480px) { .notif-item { flex-wrap: wrap; } .notif-item .btn { margin-left: 2.3rem; } }
+@media (max-width: 480px) { .notif-item { flex-wrap: wrap; } .notif-item .btn { margin-left: 5.6rem; } }
 
 /* ─── Best seasons on cards / quick view ─── */
 .card-seasons { font-family: var(--sans); font-size: .68rem; letter-spacing: .04em; color: var(--muted); margin: .25rem 0 .55rem; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }

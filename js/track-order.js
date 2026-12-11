@@ -26,6 +26,27 @@
     Returned: 'This order was returned.',
   };
 
+  let lookupPhone = ''; // phone of the current lookup, needed to upload a payment proof as a guest
+
+  // Paid / not paid line, and the Wish Money proof upload while it is unpaid.
+  function paymentHTML(o) {
+    const closed = o.status === 'Cancelled' || o.status === 'Returned';
+    if (o.paid_at) return '<span class="pay-state paid">Paid</span>';
+    if (closed) return '';
+    const wish = o.payment_method === 'Wish Money';
+    const label = wish
+      ? (o.payment_proof_at ? 'Not paid yet · proof sent, being checked' : 'Not paid yet')
+      : 'Not paid yet · cash on delivery';
+    // Wish Money order whose Done was never tapped: we haven't received it yet.
+    const done = wish && o.submitted === false
+      ? `<div class="wm-done"><p class="proof-hint">We have not received this order yet. Once you have sent the Wish Money payment, tap Done.</p>
+           <button type="button" class="btn btn-gold btn-sm" data-submit-order="${escapeAttr(o.id)}" data-submit-phone="${escapeAttr(lookupPhone)}">Done, I've paid</button>
+           <div class="proof-status" role="status"></div></div>`
+      : '';
+    return `<span class="pay-state unpaid">${label}</span>` + done
+      + (wish && typeof paymentProofFormHTML === 'function' ? paymentProofFormHTML(o.id, lookupPhone, !!o.payment_proof_at, true) : '');
+  }
+
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   // Also used by account.html ("My Orders"); `extra` is HTML added at the bottom of the card.
@@ -49,6 +70,7 @@
         </header>
         ${steps}
         <p class="track-message">${MESSAGES[o.status] || ''}</p>
+        ${paymentHTML(o)}
         ${o.is_gift ? `<p class="track-gift">🎁 Gift${o.recipient_name ? ` for ${escapeHtml(o.recipient_name)}` : ''}${o.gift_wrap ? ' · gift wrapped' : ''}${o.gift_message ? `<br><em>“${escapeHtml(o.gift_message)}”</em>` : ''}</p>` : ''}
         <ul class="track-items">
           ${o.items.map(i => `<li><span>${i.quantity} × ${escapeHtml(i.name)}</span><span>${formatPrice(i.price_cents * i.quantity)}</span></li>`).join('')}
@@ -74,6 +96,7 @@
       const res = await fetch(`${API_BASE}/orders/track?id=${encodeURIComponent(id)}&phone=${encodeURIComponent(phone)}`, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      lookupPhone = phone;
       out.innerHTML = resultHTML(data.order);
       out.querySelector('.track-card').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {
@@ -87,6 +110,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (!$('trackForm')) return; // account.html loads this file only for orderCardHTML
+    // After a proof is uploaded, show the fresh state (e.g. "proof sent, being checked").
+    document.addEventListener('payment-proof:sent', e => {
+      if (lookupPhone && e.detail && e.detail.id) setTimeout(() => lookup(e.detail.id, lookupPhone), 1800);
+    });
     let last = {};
     try { last = JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || '{}') || {}; } catch { /* ignore */ }
     const params = new URLSearchParams(location.search);

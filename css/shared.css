@@ -1123,3 +1123,21 @@ footer {
     text-align: center
   }
 }
+
+/* ─── WISH MONEY PAYMENT PROOF (checkout, Track My Order, My Account) ─── */
+.proof-form { text-align: left; margin: 1.2rem 0; padding: 1rem 1.1rem; border: 1px dashed var(--gold); background: rgba(196, 162, 112, .07); }
+.proof-title { font-family: var(--sans); font-size: .68rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); margin-bottom: .35rem; }
+.proof-hint { font-family: var(--sans); font-size: .82rem; line-height: 1.55; color: var(--ink); margin: 0 0 .8rem; }
+.proof-btn { display: inline-flex; align-items: center; cursor: pointer; font-family: var(--sans); font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding: .65rem 1.1rem; background: var(--gold); color: #fff; }
+.proof-btn:hover { filter: brightness(.95); }
+.proof-btn:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.proof-btn.busy { opacity: .6; pointer-events: none; }
+.proof-status { font-family: var(--sans); font-size: .8rem; line-height: 1.5; margin-top: .6rem; color: var(--ink); }
+.proof-status:empty { display: none; }
+.proof-status.ok { color: #2e7d4f; }
+.proof-status.error { color: var(--danger); }
+.pay-state { display: inline-block; font-family: var(--sans); font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: .3rem .6rem; margin: 0 0 1rem; }
+.pay-state.paid { background: rgba(46, 125, 79, .12); color: #2e7d4f; }
+.pay-state.unpaid { background: rgba(196, 162, 112, .16); color: var(--ink); }
+.wm-done { text-align: left; margin: 0 0 1rem; padding: 1rem 1.1rem; background: rgba(196, 162, 112, .1); }
+#wmDoneError { margin: 0 0 .8rem; text-align: left; }

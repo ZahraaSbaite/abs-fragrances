@@ -6,6 +6,7 @@
  *   EMAIL_PROVIDER=resend  + RESEND_API_KEY  (needs a verified domain to email customers)
  * EMAIL_FROM        = the sender address (must be verified with the provider)
  * EMAIL_FROM_NAME   = display name, default "Abs Fragrances"
+ * attachments (optional): [{ filename, content: Buffer, contentType }]
  * sendMail never throws: a mail failure must never break an order or a status change.
  */
 const PROVIDER = (process.env.EMAIL_PROVIDER || '').toLowerCase();
@@ -35,7 +36,8 @@ function isConfigured() {
   return false;
 }
 
-async function sendMail({ to, subject, html, text, replyTo }) {
+async function sendMail({ to, subject, html, text, replyTo, attachments }) {
+  const files = Array.isArray(attachments) ? attachments.filter(a => a && a.content) : [];
   if (!to) return false;
   if (!isConfigured()) {
     console.warn(`[mail] Email not configured (set EMAIL_PROVIDER, EMAIL_FROM and the SMTP settings or API key) — skipped "${subject}" to ${to}`);
@@ -46,6 +48,7 @@ async function sendMail({ to, subject, html, text, replyTo }) {
       await smtpTransport().sendMail({
         from: `"${FROM_NAME}" <${FROM}>`, to, subject, html, text,
         ...(replyTo ? { replyTo } : {}),
+        ...(files.length ? { attachments: files.map(a => ({ filename: a.filename, content: a.content, contentType: a.contentType })) } : {}),
       });
       return true;
     }
@@ -59,6 +62,7 @@ async function sendMail({ to, subject, html, text, replyTo }) {
           to: [{ email: to }],
           subject, htmlContent: html, textContent: text,
           ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+          ...(files.length ? { attachment: files.map(a => ({ name: a.filename, content: a.content.toString('base64') })) } : {}),
         }),
       });
     } else {
@@ -68,6 +72,7 @@ async function sendMail({ to, subject, html, text, replyTo }) {
         body: JSON.stringify({
           from: `${FROM_NAME} <${FROM}>`, to: [to], subject, html, text,
           ...(replyTo ? { reply_to: replyTo } : {}),
+          ...(files.length ? { attachments: files.map(a => ({ filename: a.filename, content: a.content.toString('base64') })) } : {}),
         }),
       });
     }

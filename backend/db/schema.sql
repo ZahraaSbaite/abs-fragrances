@@ -283,12 +283,23 @@ CREATE TABLE IF NOT EXISTS notifications (
   id          BIGSERIAL PRIMARY KEY,
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   product_id  TEXT REFERENCES products(id) ON DELETE CASCADE,
-  kind        TEXT NOT NULL CHECK (kind IN ('sale', 'low_stock', 'restock')),
+  kind        TEXT NOT NULL CHECK (kind IN ('sale', 'low_stock', 'restock', 'order')),
+  order_id    TEXT REFERENCES orders(id) ON DELETE CASCADE, -- set for kind 'order'
   message     TEXT NOT NULL,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   read_at     TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+-- Payment: when it was confirmed as paid, and the customer's proof (Wish Money screenshot, data: URL).
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_proof TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_proof_at TIMESTAMPTZ;
+-- When the order reached the admin: at once for cash orders, on "Done" (after paying) for Wish Money.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ DEFAULT now();
+-- Databases created before order notifications existed:
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS order_id TEXT REFERENCES orders(id) ON DELETE CASCADE;
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_kind_check;
+ALTER TABLE notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN ('sale', 'low_stock', 'restock', 'order'));
 
 -- Every bulk price change (Sales & Bundles → Change all prices), so the last one can be undone.
 CREATE TABLE IF NOT EXISTS price_changes (

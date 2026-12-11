@@ -100,23 +100,78 @@ async function loadMessagesData() {
 }
 
 /* ── CONFIRM ── */
-function confirm2(title, msg, cb) {
+function confirm2(title, msg, cb, okLabel) {
   document.getElementById('confirmTitle').textContent = title;
   document.getElementById('confirmMsg').textContent = msg;
-  document.getElementById('confirmOkBtn').onclick = () => { closeConfirm(); cb(); };
+  const ok = document.getElementById('confirmOkBtn');
+  ok.textContent = okLabel || 'Delete';
+  ok.className = okLabel ? 'btn btn-gold' : 'btn btn-danger';
+  ok.onclick = () => { closeConfirm(); cb(); };
   document.getElementById('confirmOverlay').classList.add('open');
 }
 function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); }
 
 /* ── ORDERS ── */
+// WhatsApp needs the number with its country code. Customers often type local Lebanese
+// numbers ("70 123 456", "03 123456"), so those get 961 in front.
+function waDigits(phone) {
+  let d = String(phone || '').replace(/\D/g, '').replace(/^00/, '');
+  if (/^0?\d{7,8}$/.test(d)) d = '961' + d.replace(/^0/, '');
+  return d.length >= 8 ? d : '';
+}
+// The "your order has shipped" message, ready to send from the shop's WhatsApp.
+function shippedWaText(o) {
+  const first = String(o.customer_name || '').trim().split(/\s+/)[0] || 'there';
+  const total = formatPrice(o.total_cents);
+  const track = `${location.origin}/track-order.html?id=${encodeURIComponent(o.id)}`;
+  // Payment line: Wish Money orders are paid by transfer, never in cash at the door.
+  let pay;
+  if (o.payment_method === 'Wish Money') {
+    const num = (typeof siteSettingsCache !== 'undefined' && siteSettingsCache.wish_money_number) || '';
+    pay = o.paid_at ? `We received your Wish Money payment of ${total}, so there is nothing to pay on delivery.`
+      : o.has_payment_proof ? 'We received your Wish Money payment proof and are confirming it. There is nothing to pay in cash on delivery.'
+      : `We have not received your Wish Money payment of ${total} yet. Please send it${num ? ` to ${num}` : ''} and upload the screenshot on the tracking page below.`;
+  } else {
+    pay = o.paid_at ? 'It is already paid, so there is nothing to pay on delivery.'
+      : `Please have ${total} ready in cash to pay on delivery.`;
+  }
+  return [
+    `Hi ${first}, this is Abs Fragrances.`,
+    `Your order ${o.id} has shipped and is on its way to you${o.is_gift && o.recipient_name ? ` (a gift for ${o.recipient_name})` : ''}.`,
+    pay,
+    `Track your order: ${track}`,
+    'Thank you for shopping with us!',
+  ].join('\n');
+}
+function orderWaLink(o, withShippedText) {
+  const d = waDigits(o.customer_phone);
+  if (!d) return '';
+  return `https://wa.me/${d}` + (withShippedText ? `?text=${encodeURIComponent(shippedWaText(o))}` : '');
+}
+
 async function setOrderStatus(id, ns) {
   if (!ns) return;
+  const before = ordersCache.find(o => o.id === id);
+  // Shipped → open WhatsApp with the shipped message. The tab is opened right now, on the
+  // admin's click, because browsers block pop-ups opened after waiting for the server.
+  const sendWa = ns === 'Shipped' && before && before.status !== 'Shipped' && !!waDigits(before.customer_phone);
+  const win = sendWa ? window.open('', '_blank') : null;
   try {
     await Orders.updateStatus(id, ns, getToken());
     showToast('Order ' + id + ' → ' + statusMeta(ns).label, 'success');
     await loadOrdersData();
     renderOrders();
-  } catch (err) { showToast(err.message || 'Failed to update status', 'error'); }
+    if (sendWa) {
+      const link = orderWaLink(ordersCache.find(o => o.id === id) || before, true);
+      if (win) win.location.href = link;
+      else showToast('Allow pop-ups to open WhatsApp, or use the WhatsApp button on the order.', 'error');
+    } else if (ns === 'Shipped' && before && !waDigits(before.customer_phone)) {
+      showToast(`Order ${id} has no valid phone number, so no WhatsApp message could be prepared.`, 'error');
+    }
+  } catch (err) {
+    if (win) win.close();
+    showToast(err.message || 'Failed to update status', 'error');
+  }
 }
 // Only finished orders can be deleted: Delivered, Cancelled or Returned.
 const DELETABLE_ORDER_STATUSES = ['Delivered', 'Cancelled', 'Returned'];
@@ -439,11 +494,11 @@ function renderOrderRows(orders) {
     <td style="font-size:.78rem;color:var(--muted)">${Orders.formatDate(o.placed_at)}</td>
     <td><div style="font-size:.8rem">${esc(o.customer_name)}</div><div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_phone)}</div>${o.customer_email ? `<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_email)}</div>` : ''}<div style="font-size:.68rem;color:var(--muted)">${esc(o.customer_address)}</div>${o.location_url ? `<a href="${esc(o.location_url)}" target="_blank" style="font-size:.68rem;color:var(--gold)">📍 View on Map</a>` : ''}</td>
     <td style="font-size:.75rem;color:var(--muted);max-width:180px">${(o.items || []).map(i => `${esc(i.product_name)} ×${i.quantity}`).join('<br/>')}${orderExtrasHTML(o)}</td>
-    <td style="font-size:.8rem;font-weight:500">${formatPrice(o.total_cents)}<div style="font-size:.62rem;color:var(--muted);font-weight:400;margin-top:.2rem">${esc(o.payment_method || 'Cash on Delivery')}</div></td>
+    <td style="font-size:.8rem;font-weight:500">${formatPrice(o.total_cents)}<div style="font-size:.62rem;color:var(--muted);font-weight:400;margin-top:.2rem">${esc(o.payment_method || 'Cash on Delivery')}</div>${orderPaymentHTML(o)}</td>
     <td>${statusBadge(o.status)}</td>
     <td><select class="status-sel" onchange="setOrderStatus('${o.id}',this.value)"><option value="">Change…</option>${ORDER_STATUSES.map(s => `<option value="${s.key}" ${o.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select></td>
     <td style="display:flex;gap:.4rem;align-items:center">
-      <a href="https://wa.me/${(o.customer_phone || '').replace(/\D/g, '')}" target="_blank" class="btn btn-wa btn-sm btn-icon" title="WhatsApp">
+      <a ${orderWaLink(o) ? `href="${esc(orderWaLink(o, o.status === 'Shipped'))}" target="_blank" rel="noopener"` : 'aria-disabled="true" style="opacity:.3;pointer-events:none"'} class="btn btn-wa btn-sm btn-icon" title="${!orderWaLink(o) ? 'No valid phone number' : o.status === 'Shipped' ? 'Send the shipped message on WhatsApp' : 'WhatsApp'}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       </a>
       <button class="btn btn-danger btn-sm btn-icon" ${canDeleteOrder(o) ? `onclick="deleteOrder('${o.id}')" title="Delete order"` : 'disabled style="opacity:.3;cursor:not-allowed" title="Only Delivered, Cancelled or Returned orders can be deleted"'}>
@@ -452,6 +507,42 @@ function renderOrderRows(orders) {
     </td>
   </tr>`).join('');
 }
+// Paid / not paid, the customer's Wish Money proof, and a button to mark it paid or not.
+function orderPaymentHTML(o) {
+  const pill = (bg, color, t) => `<div style="display:inline-block;margin-top:.35rem;padding:.15rem .45rem;font-size:.6rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:${bg};color:${color}">${t}</div>`;
+  const wish = o.payment_method === 'Wish Money';
+  let out = o.paid_at
+    ? pill('#e6f4ea', '#1e7e34', 'Paid')
+    : wish && o.has_payment_proof ? pill('#f3ecfb', '#7952b3', 'Proof sent · check it')
+    : pill('rgba(192,57,43,.08)', '#c0392b', 'Not paid');
+  const link = (fn, t) => `<button type="button" onclick="${fn}" style="display:block;margin-top:.3rem;padding:0;background:none;border:0;font-family:var(--sans);font-size:.65rem;color:var(--gold);cursor:pointer;text-decoration:underline">${t}</button>`;
+  if (o.has_payment_proof) out += link(`viewPaymentProof('${o.id}')`, 'View payment proof');
+  out += o.paid_at ? link(`toggleOrderPaid('${o.id}', false)`, 'Mark as not paid') : link(`toggleOrderPaid('${o.id}', true)`, 'Mark as paid');
+  return out;
+}
+async function viewPaymentProof(id) {
+  const win = window.open('', '_blank'); // opened now, so the browser doesn't block it as a pop-up
+  try {
+    const url = await Orders.fetchPaymentProof(id, getToken());
+    if (win) win.location.href = url; else window.location.href = url;
+  } catch (err) {
+    if (win) win.close();
+    showToast(err.message || 'Could not load the payment proof', 'error');
+  }
+}
+function toggleOrderPaid(id, paid) {
+  const go = async () => {
+    try {
+      await Orders.setPaid(id, paid, getToken());
+      showToast(`Order ${id} marked as ${paid ? 'paid' : 'not paid'}`, 'success');
+      await loadOrdersData();
+      renderOrders();
+    } catch (err) { showToast(err.message || 'Failed to update payment', 'error'); }
+  };
+  if (paid) confirm2('Mark as paid?', `Order ${id} will be marked as paid and the customer will get an email saying their payment was received.`, go, 'Mark as paid');
+  else confirm2('Mark as not paid?', `Order ${id} will be marked as not paid. The customer is not emailed.`, go, 'Mark as not paid');
+}
+
 // Gift details, customer cancel/return reasons and "has an account" under the items.
 function orderExtrasHTML(o) {
   const box = (bg, color, html) => `<div style="margin-top:.5rem;padding:.4rem .55rem;background:${bg};color:${color};font-size:.68rem;line-height:1.5">${html}</div>`;

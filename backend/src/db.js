@@ -89,6 +89,18 @@ function schemaReady() {
         read_at     TIMESTAMPTZ
       );
       CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+      -- Payment: when it was confirmed as paid, and the customer's proof (Wish Money screenshot).
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_proof TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_proof_at TIMESTAMPTZ;
+      -- When the order was sent to the admin. Cash orders: at once. Wish Money: when the customer
+      -- taps Done after paying. Adding the column fills existing orders, so none disappear.
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ DEFAULT now();
+      -- Order updates (placed / status changed) also show up as notifications, next to the email.
+      ALTER TABLE notifications ADD COLUMN IF NOT EXISTS order_id TEXT REFERENCES orders(id) ON DELETE CASCADE;
+      ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_kind_check;
+      ALTER TABLE notifications ADD CONSTRAINT notifications_kind_check
+        CHECK (kind IN ('sale', 'low_stock', 'restock', 'order'));
 
       -- Every bulk price change, so the last one can be undone.
       CREATE TABLE IF NOT EXISTS price_changes (

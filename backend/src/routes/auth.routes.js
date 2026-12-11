@@ -30,10 +30,15 @@ function publicUser(row) {
   return safe;
 }
 
-// "+961 70-123 456" / "0096170123456" → "+96170123456"
+// "+961 70-123 456" / "0096170123456" / "96170123456" / "70 123 456" / "03 123 456" → "+961…".
+// Numbers without a country code are taken as Lebanese (7–8 digits after dropping a leading 0).
 function normalizePhone(p) {
   let s = String(p || '').replace(/[\s\-().]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
+  if (s && !s.startsWith('+')) {
+    if (/^961\d{7,8}$/.test(s)) s = '+' + s;
+    else if (/^0?\d{7,8}$/.test(s)) s = '+961' + s.replace(/^0/, '');
+  }
   return s;
 }
 
@@ -46,7 +51,7 @@ async function verifyActingPassword(userId, password) {
   return bcrypt.compare(String(password), r.rows[0].password_hash);
 }
 
-// POST /api/auth/register — customer sign-up. body: { name, email, password, phone? }
+// POST /api/auth/register — customer sign-up. body: { name, email, password, phone }
 // Accounts are optional: guest checkout keeps working. Always creates a 'customer'.
 router.post('/register', async (req, res) => {
   const name = String(req.body.name || '').trim();
@@ -59,7 +64,9 @@ router.post('/register', async (req, res) => {
   if (!EMAIL_RE.test(email) || email.length > 160) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (password.length < MIN_PASSWORD) return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD} characters.` });
   if (password.length > 200) return res.status(400).json({ error: 'Password is too long.' });
-  if (phone && !PHONE_RE.test(phone)) return res.status(400).json({ error: 'Phone must include the country code, e.g. +96170123456' });
+  // Required: order updates (e.g. "your order has shipped") are sent on WhatsApp.
+  if (!phone) return res.status(400).json({ error: 'Please enter your phone number.' });
+  if (!PHONE_RE.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number, e.g. 70 123 456 or +96170123456' });
 
   try {
     const hash = await bcrypt.hash(password, 10);
@@ -257,7 +264,9 @@ router.put('/me', requireAuth, async (req, res) => {
   }
   if (phone !== undefined) {
     const p = normalizePhone(phone);
-    if (p && !PHONE_RE.test(p)) return res.status(400).json({ error: 'Phone must include the country code, e.g. +96170123456' });
+    // Customers must keep a phone (order updates go out on WhatsApp); admins may leave it empty.
+    if (!p && req.user.role === 'customer') return res.status(400).json({ error: 'Please enter your phone number.' });
+    if (p && !PHONE_RE.test(p)) return res.status(400).json({ error: 'Enter a valid phone number, e.g. 70 123 456 or +96170123456' });
     params.push(p || null); updates.push(`phone = $${params.length}`);
   }
   if (address !== undefined) {

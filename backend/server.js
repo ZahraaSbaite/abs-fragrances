@@ -74,6 +74,8 @@ app.post('/api/auth/register', accountLimiter);
 app.use('/api/auth/forgot', accountLimiter);
 app.post('/api/products/:id/notify', writeLimiter);
 app.post('/api/orders', writeLimiter);
+app.post('/api/orders/:id/payment-proof', writeLimiter);
+app.post('/api/orders/:id/submit', writeLimiter);
 app.post('/api/reviews', writeLimiter);
 app.post('/api/messages', writeLimiter);
 app.get('/api/orders/track', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,

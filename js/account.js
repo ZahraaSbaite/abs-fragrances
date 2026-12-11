@@ -79,7 +79,7 @@
         <form class="track-form account-form" id="registerForm" novalidate>
           <label class="track-field">Full name<input name="name" autocomplete="name" maxlength="80" required /></label>
           <label class="track-field">Email<input name="email" type="email" autocomplete="email" value="${v}" maxlength="160" required /></label>
-          <label class="track-field">Phone (optional)<input name="phone" type="tel" autocomplete="tel" placeholder="+961 70 123 456" /></label>
+          <label class="track-field">Phone<input name="phone" type="tel" autocomplete="tel" placeholder="70 123 456" required /></label>
           <label class="track-field">Password<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
           <p class="track-hint">At least 8 characters. We'll use your details to fill in checkout for you.</p>
           <label class="account-check"><input type="checkbox" name="offers" /> <span>Email me about new arrivals and offers. You can unsubscribe any time.</span></label>
@@ -90,6 +90,7 @@
         const name = f.name.value.trim(), em = f.email.value.trim().toLowerCase();
         if (!name) return 'Please enter your name.';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return 'Enter a valid email address.';
+        if (f.phone.value.replace(/\D/g, '').length < 7) return 'Please enter your phone number (we send order updates on WhatsApp).';
         if (f.password.value.length < 8) return 'Password must be at least 8 characters.';
         const r = await customerRegister({ name, email: em, phone: f.phone.value.trim(), password: f.password.value, marketing_opt_in: f.offers.checked });
         if (!r.ok) return r.error;
@@ -206,6 +207,11 @@
     if (currentTab() === 'orders' && $('accountPanel')) renderOrders();
   }
 
+  // A Wish Money proof was uploaded from an order card → reload so it shows "proof sent".
+  document.addEventListener('payment-proof:sent', () => {
+    if (currentTab() === 'orders') setTimeout(() => { if (!ordersState.loading) loadOrders(); }, 1800);
+  });
+
   function orderActionsHTML(o) {
     const parts = [];
     if (o.can_cancel) {
@@ -276,8 +282,8 @@
     });
   }
 
-  /* Notifications: news about saved perfumes (on sale / only a few left / back in stock) */
-  const NOTIF_ICON = { sale: '🏷️', low_stock: '⏳', restock: '✅' };
+  /* Notifications: news about saved perfumes (on sale / only a few left / back in stock) and order updates */
+  const NOTIF_LABEL = { sale: 'Sale', low_stock: 'Few left', restock: 'In stock', order: 'Order' };
   const timeAgo = d => {
     const m = Math.round((Date.now() - new Date(d)) / 60000);
     if (m < 1) return 'just now';
@@ -297,18 +303,19 @@
     }
     const list = data.notifications || [];
     panel.innerHTML = list.length
-      ? `<p class="account-muted" style="margin:0 0 1rem">Updates on perfumes you saved with ♥ — when they go on sale, are running low, or come back in stock.</p>
+      ? `<p class="account-muted" style="margin:0 0 1rem">Updates on your orders, and on perfumes you saved with ♥ — when they go on sale, are running low, or come back in stock.</p>
          <ul class="notif-list">${list.map(n => `
            <li class="notif-item${n.read_at ? '' : ' unread'}">
-             <span class="notif-icon" aria-hidden="true">${NOTIF_ICON[n.kind] || '🔔'}</span>
+             <span class="notif-icon notif-${n.kind}">${NOTIF_LABEL[n.kind] || 'News'}</span>
              <div class="notif-body">
                <div class="notif-msg">${escapeHtml(n.message)}</div>
                <div class="account-muted">${timeAgo(n.created_at)}${n.read_at ? '' : ' · <strong>New</strong>'}</div>
              </div>
-             ${n.product_id && n.product_name ? `<a class="btn btn-outline btn-sm" href="${productUrl(n.product_id)}">View</a>` : ''}
+             ${n.order_id ? `<a class="btn btn-outline btn-sm" href="#orders">View order</a>`
+               : n.product_id && n.product_name ? `<a class="btn btn-outline btn-sm" href="${productUrl(n.product_id)}">View</a>` : ''}
            </li>`).join('')}</ul>`
       : `<div class="account-empty"><p>No notifications yet.</p>
-         <p class="account-muted">Tap ♥ on perfumes you like. We'll tell you here when one goes on sale, is running low, or comes back in stock.</p>
+         <p class="account-muted">We'll tell you here when your order is received or its status changes. Tap ♥ on perfumes you like and we'll also tell you when one goes on sale, is running low, or comes back in stock.</p>
          <a class="btn btn-gold" href="all-perfumes.html">Browse perfumes</a></div>`;
     // Seen now → mark read (the "New" labels stay until the next visit).
     if (data.unread > 0) {
@@ -387,6 +394,7 @@
 
     bindForm($('profileForm'), async f => {
       if (!f.name.value.trim()) return 'Please enter your name.';
+      if (f.phone.value.replace(/\D/g, '').length < 7) return 'Please enter your phone number (we send order updates on WhatsApp).';
       const r = await customerApi('PUT', '/auth/me', {
         name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), address: f.address.value.trim(),
       });

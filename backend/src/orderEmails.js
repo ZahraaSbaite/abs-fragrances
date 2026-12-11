@@ -3,6 +3,52 @@ const { sendMail } = require('./mailer');
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const money = (cents) => '$' + ((cents || 0) / 100).toFixed(2);
+const SITE = (process.env.PUBLIC_SITE_URL || 'https://www.abs-fragrances.com').replace(/\/$/, '');
+const isWish = (o) => o.payment_method === 'Wish Money';
+
+// The Wish Money screenshot as an email attachment (empty list if there is none).
+function proofAttachment(o) {
+  const m = /^data:(image\/[a-z+]+);base64,(.*)$/s.exec(o.payment_proof || '');
+  if (!m) return [];
+  const ext = (m[1].split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  return [{ filename: `payment-proof-${o.id}.${ext}`, content: Buffer.from(m[2], 'base64'), contentType: m[1] }];
+}
+
+// Paid or not, in words, for every order email.
+function paymentState(o) {
+  if (o.paid_at) return { paid: true, text: `Paid (${o.payment_method})` };
+  if (isWish(o)) {
+    if (['Cancelled', 'Returned'].includes(o.status)) return { paid: false, text: 'Not paid (Wish Money)' };
+    return { paid: false, text: o.payment_proof_at
+      ? 'Not paid yet: payment proof received, being checked (Wish Money)'
+      : 'Not paid yet: waiting for the Wish Money payment' };
+  }
+  return { paid: false, text: ['Cancelled', 'Returned'].includes(o.status)
+    ? `Not paid (${o.payment_method})` : `Not paid yet: pay ${money(o.total_cents)} in cash on delivery` };
+}
+
+// A clear paid / not paid box for the customer's emails.
+function paymentBox(o) {
+  const st = paymentState(o);
+  return `<div style="margin:14px 0;padding:10px 14px;font-size:14px;background:${st.paid ? '#e8f5ec' : '#fdf3e3'};color:${st.paid ? '#1e6b3a' : '#8a5a12'};border-left:3px solid ${st.paid ? '#2e8b57' : '#c4a270'}">
+    <b>Payment:</b> ${esc(st.text)}</div>`;
+}
+
+// Wish Money and not paid yet: where to send the money and where to upload the proof.
+async function wishMoneySteps(o) {
+  if (!isWish(o) || o.paid_at || ['Cancelled', 'Returned'].includes(o.status)) return { html: '', text: '' };
+  let number = '';
+  try { number = (await pool.query("SELECT wish_money_number FROM site_settings WHERE id = 'main'")).rows[0]?.wish_money_number || ''; } catch { /* ignore */ }
+  const link = `${SITE}/track-order.html?id=${encodeURIComponent(o.id)}`;
+  const send = number ? `Send <b>${money(o.total_cents)}</b> by Wish Money to <b>${esc(number)}</b>.` : `Send <b>${money(o.total_cents)}</b> by Wish Money (message us on WhatsApp for the number).`;
+  const html = o.payment_proof_at
+    ? `<p style="font-size:13px;color:#666">We have your payment proof and will confirm it soon.</p>`
+    : `<p style="font-size:14px;line-height:1.6">${send}<br>Then upload a screenshot of the transfer as proof:
+       <a href="${link}" style="color:#c4a270">upload your payment proof</a> (use the phone number you ordered with).</p>`;
+  const text = o.payment_proof_at ? 'We have your payment proof and will confirm it soon.'
+    : `Send ${money(o.total_cents)} by Wish Money${number ? ' to ' + number : ''}, then upload a screenshot of the transfer as proof: ${link}`;
+  return { html, text };
+}
 
 // What the customer is told for each status.
 const STATUS_TEXT = {
@@ -76,12 +122,14 @@ async function notifyAdminNewOrder(orderId) {
     if (!to) { console.warn('[mail] No admin email set (Admin → Social & Contact, or ADMIN_NOTIFY_EMAIL)'); return; }
     const rows = [
       ['Order', o.id], ['Name', o.customer_name], ['Phone', o.customer_phone], ['Email', o.customer_email],
-      ['Address', o.customer_address], ['Payment', o.payment_method], ['Status', o.status],
+      ['Address', o.customer_address], ['Payment', paymentState(o).text], ['Status', o.status],
     ];
     if (o.location_url) rows.push(['Location', o.location_url]);
     if (o.note) rows.push(['Note', o.note]);
     rows.push(...giftRows(o));
     if (o.user_id) rows.push(['Account', 'Placed while signed in']);
+    const proof = proofAttachment(o);
+    if (proof.length) rows.push(['Payment proof', 'Attached (Wish Money screenshot)']);
     const html = shell(`New order ${o.id}`, `
       <table style="font-size:14px;margin-bottom:16px">${rows.map(([k, v]) =>
         `<tr><td style="color:#888;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
@@ -89,22 +137,42 @@ async function notifyAdminNewOrder(orderId) {
     const text = `New order ${o.id}\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') + '\n\n' +
       o.items.map((i) => `${i.product_name} x${i.quantity} — ${money(i.price_cents * i.quantity)}`).join('\n') +
       `\n\nTotal: ${money(o.total_cents)}`;
-    await sendMail({ to, subject: `New order ${o.id} — ${money(o.total_cents)} — ${o.customer_name}`, html, text, replyTo: o.customer_email });
+    await sendMail({ to, subject: `New order ${o.id} — ${money(o.total_cents)} — ${o.customer_name}`, html, text, replyTo: o.customer_email,
+      attachments: proof });
   } catch (err) { console.error('[mail] notifyAdminNewOrder failed:', err.message); }
+}
+
+// In-site notification for the customer's account, next to the email. The order's own
+// account first; for a guest order, the account with the same email (if there is one).
+// Never throws: a notification problem must never break an order.
+async function notifyCustomerInSite(o, message) {
+  try {
+    await pool.query(
+      `INSERT INTO notifications (user_id, order_id, kind, message)
+       SELECT id, $1, 'order', $2 FROM users
+       WHERE id = $3 OR ($3::uuid IS NULL AND $4::text IS NOT NULL AND lower(email) = lower($4))
+       LIMIT 1`,
+      [o.id, message, o.user_id || null, o.customer_email || null]
+    );
+  } catch (err) { console.error('[notify] order notification failed:', err.message); }
 }
 
 // Optional confirmation to the customer right after they order.
 async function notifyCustomerOrderReceived(orderId) {
   try {
     const o = await loadOrder(orderId);
-    if (!o || !o.customer_email) return;
+    if (!o) return;
+    await notifyCustomerInSite(o, `We received your order ${o.id}. ${STATUS_TEXT[o.status] || ''}`.trim());
+    if (!o.customer_email) return;
+    const wm = await wishMoneySteps(o);
     const html = shell(`Thanks for your order, ${o.customer_name.split(' ')[0]}!`, `
       <p style="font-size:14px;line-height:1.6">Order <b>${esc(o.id)}</b> — ${esc(STATUS_TEXT[o.status] || '')}</p>
+      ${paymentBox(o)}${wm.html}
       ${itemsTable(o.items)}${totals(o)}
-      <p style="font-size:13px;color:#666;margin-top:16px">Payment: ${esc(o.payment_method)}<br>Delivery to: ${esc(o.customer_address)}</p>
+      <p style="font-size:13px;color:#666;margin-top:16px">Payment method: ${esc(o.payment_method)}<br>Delivery to: ${esc(o.customer_address)}</p>
       ${giftRows(o).map(([k, v]) => `<p style="font-size:13px;color:#666;margin:4px 0">${esc(k)}: ${esc(v)}</p>`).join('')}`);
     await sendMail({ to: o.customer_email, subject: `We received your order ${o.id}`, html,
-      text: `Thanks for your order ${o.id}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}` });
+      text: `Thanks for your order ${o.id}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}. Payment: ${paymentState(o).text}. ${wm.text}`.trim() });
   } catch (err) { console.error('[mail] notifyCustomerOrderReceived failed:', err.message); }
 }
 
@@ -112,15 +180,19 @@ async function notifyCustomerOrderReceived(orderId) {
 async function notifyCustomerStatusChange(orderId, oldStatus) {
   try {
     const o = await loadOrder(orderId);
-    if (!o || !o.customer_email) return;
+    if (!o) return;
+    await notifyCustomerInSite(o, `Your order ${o.id} is now ${o.status}. ${STATUS_TEXT[o.status] || ''}`.trim());
+    if (!o.customer_email) return;
+    const wm = await wishMoneySteps(o);
     const html = shell(`Your order is now: ${o.status}`, `
       <p style="font-size:14px;line-height:1.6">Hi ${esc(o.customer_name.split(' ')[0])},<br>${esc(STATUS_TEXT[o.status] || '')}</p>
       <p style="font-size:13px;color:#666">Order <b>${esc(o.id)}</b> · Status changed from <b>${esc(oldStatus)}</b> to <b>${esc(o.status)}</b></p>
+      ${paymentBox(o)}${wm.html}
       ${itemsTable(o.items)}${totals(o)}
       <p style="font-size:13px;color:#666;margin-top:16px">Delivery to: ${esc(o.customer_address)}</p>
       <p style="font-size:13px;color:#666">Questions? Just reply to this email or message us on WhatsApp.</p>`);
     await sendMail({ to: o.customer_email, subject: `Your order ${o.id} is ${o.status}`, html,
-      text: `Hi ${o.customer_name}, your order ${o.id} changed from ${oldStatus} to ${o.status}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}` });
+      text: `Hi ${o.customer_name}, your order ${o.id} changed from ${oldStatus} to ${o.status}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}. Payment: ${paymentState(o).text}. ${wm.text}`.trim() });
   } catch (err) { console.error('[mail] notifyCustomerStatusChange failed:', err.message); }
 }
 
@@ -128,9 +200,9 @@ async function notifyCustomerStatusChange(orderId, oldStatus) {
 async function notifyAdminOrderEvent(orderId, what, reason) {
   try {
     const [o, to] = await Promise.all([loadOrder(orderId), adminAddress()]);
-    if (!o || !to) return;
+    if (!o || !to || !o.submitted_at) return; // never reached the admin (Wish Money, Done not tapped)
     const rows = [['Order', o.id], ['Name', o.customer_name], ['Phone', o.customer_phone], ['Email', o.customer_email],
-      ['Status now', o.status], ['Reason', reason || '—']];
+      ['Status now', o.status], ['Payment', paymentState(o).text], ['Reason', reason || '—']];
     const html = shell(`${what}: ${o.id}`, `
       <table style="font-size:14px;margin-bottom:16px">${rows.map(([k, v]) =>
         `<tr><td style="color:#888;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
@@ -140,4 +212,39 @@ async function notifyAdminOrderEvent(orderId, what, reason) {
   } catch (err) { console.error('[mail] notifyAdminOrderEvent failed:', err.message); }
 }
 
-module.exports = { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange, notifyAdminOrderEvent };
+// Customer uploaded a Wish Money screenshot → email the admin with the screenshot attached.
+async function notifyAdminPaymentProof(orderId) {
+  try {
+    const [o, to] = await Promise.all([loadOrder(orderId), adminAddress()]);
+    if (!o || !to) return;
+    const rows = [['Order', o.id], ['Name', o.customer_name], ['Phone', o.customer_phone],
+      ['Amount due', money(o.total_cents)], ['Payment', paymentState(o).text], ['Status', o.status]];
+    const html = shell(`Payment proof received: ${o.id}`, `
+      <p style="font-size:14px;line-height:1.6">The customer sent a Wish Money payment proof. The screenshot is attached.
+      Check it, then mark the order as paid in Admin → Orders (confirming the order marks it paid too).</p>
+      <table style="font-size:14px;margin-bottom:16px">${rows.map(([k, v]) =>
+        `<tr><td style="color:#888;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+      ${itemsTable(o.items)}${totals(o)}`);
+    await sendMail({ to, subject: `Payment proof received: ${o.id} — ${money(o.total_cents)} — ${o.customer_name}`, html, replyTo: o.customer_email,
+      text: `Payment proof received for ${o.id}\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n'),
+      attachments: proofAttachment(o) });
+  } catch (err) { console.error('[mail] notifyAdminPaymentProof failed:', err.message); }
+}
+
+// Admin marked the order as paid (without changing the status) → tell the customer.
+async function notifyCustomerPaid(orderId) {
+  try {
+    const o = await loadOrder(orderId);
+    if (!o || !o.paid_at) return;
+    await notifyCustomerInSite(o, `We received your payment for order ${o.id}. Thank you!`);
+    if (!o.customer_email) return;
+    const html = shell('Payment received', `
+      <p style="font-size:14px;line-height:1.6">Hi ${esc(o.customer_name.split(' ')[0])},<br>we received your payment for order <b>${esc(o.id)}</b>. Thank you!</p>
+      ${paymentBox(o)}${itemsTable(o.items)}${totals(o)}`);
+    await sendMail({ to: o.customer_email, subject: `Payment received for order ${o.id}`, html,
+      text: `Hi ${o.customer_name}, we received your payment for order ${o.id}. Payment: ${paymentState(o).text}. Total: ${money(o.total_cents)}` });
+  } catch (err) { console.error('[mail] notifyCustomerPaid failed:', err.message); }
+}
+
+module.exports = { notifyAdminNewOrder, notifyCustomerOrderReceived, notifyCustomerStatusChange, notifyAdminOrderEvent,
+  notifyAdminPaymentProof, notifyCustomerPaid };

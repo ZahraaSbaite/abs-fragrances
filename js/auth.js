@@ -317,8 +317,8 @@ window.addEventListener('storage', e => {
 });
 
 /* ── Notifications for signed-in customers ──
-   News about saved perfumes (on sale, only a few left, back in stock) comes from the
-   server. The account icon shows how many are unread and leads to My Account →
+   Order updates (received, status changed) and news about saved perfumes (on sale,
+   only a few left, back in stock) come from the server. The account icon shows how many are unread and leads to My Account →
    Notifications; a short toast announces new ones once per browser session. */
 const NOTIF_SEEN_KEY = 'abs_notif_toasted';
 let _notifUnread = 0;
@@ -356,7 +356,7 @@ async function refreshNotifications(force) {
     const seen = Number(sessionStorage.getItem(NOTIF_SEEN_KEY) || 0);
     const fresh = (r.data.notifications || []).filter(x => !x.read_at && x.id > seen);
     if (fresh.length && typeof showToast === 'function' && !/account\.html$/.test(location.pathname)) {
-      showToast(fresh.length === 1 ? fresh[0].message : `${fresh.length} updates on perfumes you saved — see My Account`, 'success');
+      showToast(fresh.length === 1 ? fresh[0].message : `You have ${fresh.length} new notifications — see My Account`, 'success');
     }
     const maxId = Math.max(seen, ...(r.data.notifications || []).map(x => Number(x.id)));
     sessionStorage.setItem(NOTIF_SEEN_KEY, String(maxId));

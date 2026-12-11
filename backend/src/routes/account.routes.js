@@ -85,7 +85,7 @@ router.get('/orders', async (req, res) => {
     const [r, days] = await Promise.all([pool.query(`
       SELECT o.id, o.status, o.payment_method, o.subtotal_cents, o.delivery_cents, o.gift_wrap_cents, o.total_cents,
              o.customer_address, o.is_gift, o.gift_wrap, o.gift_message, o.recipient_name,
-             o.cancel_reason, o.return_reason, o.placed_at, o.updated_at, o.delivered_at,
+             o.cancel_reason, o.return_reason, o.placed_at, o.updated_at, o.delivered_at, o.paid_at, o.payment_proof_at, o.submitted_at IS NOT NULL AS submitted,
              COALESCE((SELECT json_agg(json_build_object(
                  'product_id', oi.product_id, 'name', oi.product_name,
                  'price_cents', oi.price_cents, 'quantity', oi.quantity) ORDER BY oi.id)
@@ -157,14 +157,14 @@ router.post('/orders/:id/return', async (req, res) => {
   }
 });
 
-/* ── Notifications (sale / only a few left / back in stock on saved perfumes) ── */
+/* ── Notifications (sale / only a few left / back in stock on saved perfumes, order updates) ── */
 
 // GET /api/account/notifications → { notifications: [...latest 40], unread }
 router.get('/notifications', async (req, res) => {
   try {
     const [list, unread] = await Promise.all([
       pool.query(
-        `SELECT n.id, n.kind, n.message, n.created_at, n.read_at, n.product_id, p.name AS product_name
+        `SELECT n.id, n.kind, n.message, n.created_at, n.read_at, n.product_id, n.order_id, p.name AS product_name
          FROM notifications n LEFT JOIN products p ON p.id = n.product_id
          WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT 40`, [req.user.id]),
       pool.query('SELECT COUNT(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [req.user.id]),
