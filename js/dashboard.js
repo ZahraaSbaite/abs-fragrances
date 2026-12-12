@@ -60,11 +60,79 @@ function compressImage(file, maxWidth = 800, quality = 0.8, keepAlpha = false) {
 
 /* ── DATA (real API, cached in memory per tab-switch) ── */
 let ordersCache = [];
+let knownOrderIds = null; // ids already seen; null until the first load (so old orders don't alert)
 async function loadOrdersData() {
   ordersCache = await Orders.fetchAll(getToken());
   refreshPendingBadge();
+  const fresh = knownOrderIds ? ordersCache.filter(o => !knownOrderIds.has(o.id)) : [];
+  knownOrderIds = new Set(ordersCache.map(o => o.id));
+  if (fresh.length) announceNewOrders(fresh);
   return ordersCache;
 }
+
+/* ── New order alerts ──
+   While the dashboard is open it checks for orders every 30 seconds. A new one gives a toast and
+   a short sound, a count in the tab title while the admin looks elsewhere, and a desktop
+   notification when they have allowed them (asked once, on their first click). */
+let unseenNewOrders = 0;
+const BASE_TITLE = document.title;
+function newOrderSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((f, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = f; osc.connect(gain); gain.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.start(t); osc.stop(t + 0.17);
+    });
+    setTimeout(() => ctx.close(), 600);
+  } catch { /* no sound available */ }
+}
+function announceNewOrders(list) {
+  const first = list[0];
+  const text = list.length === 1
+    ? `New order ${first.id} from ${first.customer_name || 'a customer'} · ${formatPrice(first.total_cents)}`
+    : `${list.length} new orders`;
+  showToast(text, 'success');
+  newOrderSound();
+  if (document.visibilityState !== 'visible') {
+    unseenNewOrders += list.length;
+    document.title = `(${unseenNewOrders}) New order${unseenNewOrders === 1 ? '' : 's'} · ${BASE_TITLE}`;
+  }
+  try {
+    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+      const n = new Notification(list.length === 1 ? 'New order' : `${list.length} new orders`, {
+        body: list.length === 1 ? `${first.customer_name || 'A customer'} · ${formatPrice(first.total_cents)} · ${first.id}` : 'Open the dashboard to see them.',
+        tag: 'abs-new-order',
+      });
+      n.onclick = () => { window.focus(); switchView('orders'); n.close(); };
+    }
+  } catch { /* notifications unavailable */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && unseenNewOrders) { unseenNewOrders = 0; document.title = BASE_TITLE; }
+});
+// Ask for desktop notifications once, on the admin's first click (browsers need a click for it).
+document.addEventListener('click', () => {
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+}, { once: true });
+setInterval(async () => {
+  if (!getToken() || knownOrderIds === null) return;   // not signed in / orders not loaded yet
+  try {
+    const before = knownOrderIds.size;
+    await loadOrdersData();
+    // Refresh the list on screen only when nothing is being typed or picked there.
+    const busy = document.activeElement && document.activeElement.closest && document.activeElement.closest('#dashContent')
+      && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)
+      || !!(document.getElementById('orderSearchInput') || {}).value; // keep a typed search
+    if (knownOrderIds.size !== before && !busy) {
+      if (currentView === 'orders') renderOrders();
+      else if (currentView === 'overview') renderOverview();
+    }
+  } catch { /* offline for a moment: try again next time */ }
+}, 30000);
 // product id → number of customers waiting for a "back in stock" email
 let restockWaiting = {};
 async function loadRestockWaiting() {
@@ -1203,7 +1271,7 @@ function adminDialog({ title, note, fields, submitLabel, danger, onSubmit }) {
         ${f.hint ? `<span class="form-hint">${esc(f.hint)}</span>` : ''}
       </div>`).join('');
     ov.innerHTML = `
-      <form style="background:#fff;padding:1.8rem;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:.9rem">
+      <form style="background:var(--white);border:1px solid rgba(196,162,112,.25);box-shadow:var(--shadow-lg);padding:1.8rem;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:.9rem">
         <h3 style="margin:0;font-family:var(--serif);font-weight:400;font-size:1.3rem;color:var(--navy)">${esc(title)}</h3>
         ${note ? `<p style="margin:0;font-family:var(--sans);font-size:.8rem;color:var(--muted);line-height:1.5">${esc(note)}</p>` : ''}
         ${inputs}

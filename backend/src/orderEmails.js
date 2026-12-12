@@ -137,8 +137,9 @@ async function notifyAdminNewOrder(orderId) {
     const text = `New order ${o.id}\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') + '\n\n' +
       o.items.map((i) => `${i.product_name} x${i.quantity} — ${money(i.price_cents * i.quantity)}`).join('\n') +
       `\n\nTotal: ${money(o.total_cents)}`;
-    await sendMail({ to, subject: `New order ${o.id} — ${money(o.total_cents)} — ${o.customer_name}`, html, text, replyTo: o.customer_email,
+    const sent = await sendMail({ to, subject: `New order ${o.id} — ${money(o.total_cents)} — ${o.customer_name}`, html, text, replyTo: o.customer_email,
       attachments: proof });
+    console.log(`[notify] new order ${o.id}: admin email to ${to} ${sent ? 'accepted by the email provider' : 'NOT sent (see the [mail] line above)'}`);
   } catch (err) { console.error('[mail] notifyAdminNewOrder failed:', err.message); }
 }
 
@@ -172,8 +173,9 @@ async function notifyCustomerOrderReceived(orderId) {
       ${itemsTable(o.items)}${totals(o)}
       <p style="font-size:13px;color:#666;margin-top:16px">Payment method: ${esc(o.payment_method)}<br>Delivery to: ${esc(o.customer_address)}</p>
       ${giftRows(o).map(([k, v]) => `<p style="font-size:13px;color:#666;margin:4px 0">${esc(k)}: ${esc(v)}</p>`).join('')}`);
-    await sendMail({ to: o.customer_email, subject: `We received your order ${o.id}`, html,
+    const sent = await sendMail({ to: o.customer_email, subject: `We received your order ${o.id}`, html,
       text: `Thanks for your order ${o.id}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}. Payment: ${paymentState(o).text}. ${wm.text}`.trim() });
+    console.log(`[notify] order placed ${o.id}: customer email ${sent ? 'accepted by the email provider' : 'NOT sent (see the [mail] line above)'}`);
   } catch (err) { console.error('[mail] notifyCustomerOrderReceived failed:', err.message); }
 }
 
