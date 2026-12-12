@@ -248,6 +248,10 @@ async function handleCheckoutSubmit(e) {
     saveCart([]); // clear the local cart silently — the order is already recorded server-side
     // Pre-fills track-order.html on this device.
     try { localStorage.setItem('abs_last_order', JSON.stringify({ id: order.id, phone: form.customer_phone.value.trim() })); } catch { /* storage blocked */ }
+    // Guests: this browser shows a message when the order's status changes (js/auth.js).
+    if (!order.linked_to_account && typeof rememberGuestOrder === 'function') {
+      rememberGuestOrder(order.id, form.customer_phone.value.trim(), order.status);
+    }
     if (paymentMethod === 'Wish Money') {
       renderWishMoneyInstructions(order, form.customer_phone.value.trim());
     } else {

@@ -78,6 +78,9 @@ app.post('/api/orders/:id/payment-proof', writeLimiter);
 app.post('/api/orders/:id/submit', writeLimiter);
 app.post('/api/reviews', writeLimiter);
 app.post('/api/messages', writeLimiter);
+// Guests' browsers check their own orders' status about once a minute while the site is open.
+app.post('/api/orders/status-check', rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false,
+  message: { orders: [] } }));
 app.get('/api/orders/track', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many lookups. Please try again in a few minutes.' } }));
 // Visit tracking: one beacon per page view — plenty for real browsing, caps scripted floods.

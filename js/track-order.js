@@ -97,6 +97,8 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
       lookupPhone = phone;
+      // Watch this order from now on, so this browser shows a message when its status changes.
+      if (typeof rememberGuestOrder === 'function') rememberGuestOrder(data.order.id, phone, data.order.status);
       out.innerHTML = resultHTML(data.order);
       out.querySelector('.track-card').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     } catch (e) {

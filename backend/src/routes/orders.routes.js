@@ -169,6 +169,30 @@ router.get('/track', async (req, res) => {
   }
 });
 
+// POST /api/orders/status-check — body { orders: [{ id, phone }] } (at most 5).
+// Lets a guest's browser notice when one of their orders changes status (js/auth.js).
+// Same phone rule as /track, and it returns only id + status (+ paid) for matching
+// orders; anything that doesn't match is simply left out.
+router.post('/status-check', async (req, res) => {
+  const asked = (Array.isArray(req.body?.orders) ? req.body.orders : []).slice(0, 5)
+    .map(x => ({ id: String(x?.id || '').trim().toUpperCase(), phone: phoneKey(x?.phone) }))
+    .filter(x => /^ORD-\d{6,}$/.test(x.id) && x.phone.length >= 7);
+  if (!asked.length) return res.json({ orders: [] });
+  try {
+    const r = await pool.query(
+      'SELECT id, status, paid_at IS NOT NULL AS paid, customer_phone FROM orders WHERE id = ANY($1::text[])',
+      [asked.map(x => x.id)]);
+    const orders = r.rows
+      .filter(o => asked.some(x => x.id === o.id && x.phone === phoneKey(o.customer_phone)))
+      .map(({ id, status, paid }) => ({ id, status, paid }));
+    res.set('Cache-Control', 'no-store');
+    res.json({ orders });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to check orders' });
+  }
+});
+
 // GET /api/orders — admin only, all orders with their line items included
 router.get('/', requireAuth, requireAdmin, async (req, res) => {
   try {

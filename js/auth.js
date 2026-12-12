@@ -373,3 +373,75 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => {
   if (document.visibilityState === 'visible' && !location.pathname.includes('/admin/') && getCustomer()) refreshNotifications(true);
 }, 30000);
+
+/* ── Order updates for guests (no account) ──
+   Orders placed as a guest, or looked up on Track My Order, are remembered in this browser.
+   While the site is open, their status is checked about once a minute and a toast appears
+   when it changes. Signed-in customers get these through their account notifications instead.
+   An order is forgotten once it is finished (delivered, cancelled, returned) or after 90 days. */
+const GUEST_ORDERS_KEY = 'abs_guest_orders';
+const GUEST_CHECK_KEY = 'abs_guest_orders_checked';
+const GUEST_FINAL = ['Delivered', 'Cancelled', 'Returned'];
+const GUEST_STATUS_TEXT = {
+  Pending: 'We received it and will confirm it shortly.',
+  'Pending Payment': 'We are waiting for your Wish Money payment.',
+  Confirmed: 'It is confirmed and being prepared.',
+  Shipped: 'It is on its way to you.',
+  Delivered: 'It has been delivered. Thank you for shopping with Abs Fragrances!',
+  Cancelled: 'It has been cancelled. If this is a surprise, please contact us on WhatsApp.',
+  'Return Requested': 'We received your return request and will contact you.',
+  Returned: 'Your return is complete.',
+};
+
+function readGuestOrders() {
+  try {
+    const list = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || '[]');
+    const cutoff = Date.now() - 90 * 24 * 3600 * 1000;
+    return Array.isArray(list) ? list.filter(o => o && o.id && o.phone && (o.at || 0) > cutoff) : [];
+  } catch { return []; }
+}
+function writeGuestOrders(list) {
+  try { localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(list.slice(-5))); } catch { /* storage blocked */ }
+}
+// Called after checkout (js/orders.js) and after a successful Track My Order lookup.
+function rememberGuestOrder(id, phone, status) {
+  if (!id || !phone || GUEST_FINAL.includes(status)) return;
+  const list = readGuestOrders().filter(o => o.id !== id);
+  list.push({ id, phone, status: status || '', at: Date.now() });
+  writeGuestOrders(list);
+}
+window.rememberGuestOrder = rememberGuestOrder;
+
+async function checkGuestOrders() {
+  if (location.pathname.includes('/admin/') || getCustomer() || document.visibilityState !== 'visible') return;
+  const list = readGuestOrders();
+  if (!list.length) return;
+  // Once a minute across all open pages/tabs (page changes don't each trigger a check).
+  try {
+    if (Date.now() - Number(localStorage.getItem(GUEST_CHECK_KEY) || 0) < 55000) return;
+    localStorage.setItem(GUEST_CHECK_KEY, String(Date.now()));
+  } catch { /* storage blocked: still check */ }
+  let data;
+  try {
+    const res = await fetch(`${API_BASE}/orders/status-check`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ orders: list.map(({ id, phone }) => ({ id, phone })) }),
+    });
+    if (!res.ok) return;
+    data = await res.json();
+  } catch { return; }
+  const now = new Map((data.orders || []).map(o => [o.id, o]));
+  const keep = [];
+  for (const o of readGuestOrders()) {              // re-read: another tab may have changed it
+    const cur = now.get(o.id);
+    if (!cur) { keep.push(o); continue; }           // not found / phone changed: leave it
+    if (o.status && cur.status !== o.status && typeof showToast === 'function') {
+      showToast(`Your order ${o.id} is now ${cur.status}. ${GUEST_STATUS_TEXT[cur.status] || ''}`.trim(), 'success');
+    }
+    if (!GUEST_FINAL.includes(cur.status)) keep.push({ ...o, status: cur.status });
+  }
+  writeGuestOrders(keep);
+}
+document.addEventListener('DOMContentLoaded', () => { checkGuestOrders(); });
+document.addEventListener('visibilitychange', () => { checkGuestOrders(); });
+setInterval(checkGuestOrders, 60000);
