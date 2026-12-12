@@ -355,7 +355,8 @@ async function refreshNotifications(force) {
   try {
     const seen = Number(sessionStorage.getItem(NOTIF_SEEN_KEY) || 0);
     const fresh = (r.data.notifications || []).filter(x => !x.read_at && x.id > seen);
-    if (fresh.length && typeof showToast === 'function' && !/account\.html$/.test(location.pathname)) {
+    // Not while the Notifications tab itself is open: the list already shows them.
+    if (fresh.length && typeof showToast === 'function' && !/notifications/.test(location.hash)) {
       showToast(fresh.length === 1 ? fresh[0].message : `You have ${fresh.length} new notifications — see My Account`, 'success');
     }
     const maxId = Math.max(seen, ...(r.data.notifications || []).map(x => Number(x.id)));
@@ -367,3 +368,8 @@ async function refreshNotifications(force) {
 document.addEventListener('DOMContentLoaded', () => { if (!location.pathname.includes('/admin/')) refreshNotifications(true); });
 document.addEventListener('customer:changed', () => { _notifLastFetch = 0; refreshNotifications(true); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !location.pathname.includes('/admin/')) refreshNotifications(false); });
+// While the page is open and visible, look for new ones every 30 seconds, so an order update
+// (e.g. "Shipped") shows up without reloading — at the same time as the email.
+setInterval(() => {
+  if (document.visibilityState === 'visible' && !location.pathname.includes('/admin/') && getCustomer()) refreshNotifications(true);
+}, 30000);

@@ -147,14 +147,15 @@ async function notifyAdminNewOrder(orderId) {
 // Never throws: a notification problem must never break an order.
 async function notifyCustomerInSite(o, message) {
   try {
-    await pool.query(
+    const r = await pool.query(
       `INSERT INTO notifications (user_id, order_id, kind, message)
        SELECT id, $1, 'order', $2 FROM users
        WHERE id = $3 OR ($3::uuid IS NULL AND $4::text IS NOT NULL AND lower(email) = lower($4))
        LIMIT 1`,
       [o.id, message, o.user_id || null, o.customer_email || null]
     );
-  } catch (err) { console.error('[notify] order notification failed:', err.message); }
+    return r.rowCount > 0;
+  } catch (err) { console.error('[notify] order notification failed:', err.message); return false; }
 }
 
 // Optional confirmation to the customer right after they order.
@@ -181,8 +182,11 @@ async function notifyCustomerStatusChange(orderId, oldStatus) {
   try {
     const o = await loadOrder(orderId);
     if (!o) return;
-    await notifyCustomerInSite(o, `Your order ${o.id} is now ${o.status}. ${STATUS_TEXT[o.status] || ''}`.trim());
-    if (!o.customer_email) return;
+    const inSite = await notifyCustomerInSite(o, `Your order ${o.id} is now ${o.status}. ${STATUS_TEXT[o.status] || ''}`.trim());
+    // One line per status change in the server log, so a missing notification can be traced.
+    const log = (email) => console.log(`[notify] ${o.id} ${oldStatus} -> ${o.status}: in-site ${inSite ? 'saved'
+      : o.user_id ? 'FAILED' : 'skipped (guest order, no account with this email)'}; email ${email}`);
+    if (!o.customer_email) { log('skipped (order has no email)'); return; }
     const wm = await wishMoneySteps(o);
     const html = shell(`Your order is now: ${o.status}`, `
       <p style="font-size:14px;line-height:1.6">Hi ${esc(o.customer_name.split(' ')[0])},<br>${esc(STATUS_TEXT[o.status] || '')}</p>
@@ -191,8 +195,9 @@ async function notifyCustomerStatusChange(orderId, oldStatus) {
       ${itemsTable(o.items)}${totals(o)}
       <p style="font-size:13px;color:#666;margin-top:16px">Delivery to: ${esc(o.customer_address)}</p>
       <p style="font-size:13px;color:#666">Questions? Just reply to this email or message us on WhatsApp.</p>`);
-    await sendMail({ to: o.customer_email, subject: `Your order ${o.id} is ${o.status}`, html,
+    const sent = await sendMail({ to: o.customer_email, subject: `Your order ${o.id} is ${o.status}`, html,
       text: `Hi ${o.customer_name}, your order ${o.id} changed from ${oldStatus} to ${o.status}. ${STATUS_TEXT[o.status] || ''} Total: ${money(o.total_cents)}. Payment: ${paymentState(o).text}. ${wm.text}`.trim() });
+    log(sent ? 'accepted by the email provider' : 'NOT sent (see the [mail] line above)');
   } catch (err) { console.error('[mail] notifyCustomerStatusChange failed:', err.message); }
 }
 
