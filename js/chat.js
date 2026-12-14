@@ -420,6 +420,8 @@
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
   // Keep the "talk to a person" link in sync once settings.js loads the real number.
   window.addEventListener('load', () => { $('.abs-chat-foot a').href = waLink(); });
+  // The saved WhatsApp number can arrive after load (the API may be waking up).
+  document.addEventListener('settings:updated', () => { $('.abs-chat-foot a').href = waLink(); });
 
   applyLang();
   if (state.open) setOpen(true);

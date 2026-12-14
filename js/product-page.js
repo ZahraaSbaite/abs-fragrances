@@ -77,6 +77,7 @@
         { '@type': 'ListItem', position: 3, name: p.name, item: url },
       ],
     };
+    document.getElementById('pdpJsonLdStatic')?.remove(); // server-filled copy from api/perfume.js
     let ld = $('pdpJsonLd');
     if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'pdpJsonLd'; document.head.appendChild(ld); }
     ld.textContent = JSON.stringify([product, crumbs]);

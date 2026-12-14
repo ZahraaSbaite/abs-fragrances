@@ -23,6 +23,12 @@ function buildWaLink(text) {
 }
 window.buildWaLink = buildWaLink;
 
+// "https://www.instagram.com/abs.shop/?utm=…" or ".../@abs.shop" -> "abs.shop"
+function handleFrom(url) {
+  try { return (new URL(url).pathname.split('/').filter(Boolean)[0] || '').replace(/^@/, ''); }
+  catch { return ''; }
+}
+
 function applySiteSettingsToDOM() {
   const s = window.SITE_SETTINGS;
   document.querySelectorAll('[data-wa-link]').forEach(el => {
@@ -32,14 +38,22 @@ function applySiteSettingsToDOM() {
     if (s.whatsapp_number) el.textContent = '+' + s.whatsapp_number;
   });
   document.querySelectorAll('[data-ig-link]').forEach(el => {
-    if (s.instagram_url) el.href = s.instagram_url;
+    if (!s.instagram_url) return;
+    el.href = s.instagram_url;
+    // Links that show the handle as text ("@name") show the saved account's handle too.
+    const h = handleFrom(s.instagram_url);
+    if (h && el.children.length === 0 && el.textContent.trim().startsWith('@')) el.textContent = '@' + h;
   });
   document.querySelectorAll('[data-fb-link]').forEach(el => {
     if (s.facebook_url) { el.href = s.facebook_url; el.style.display = ''; }
     else { el.style.display = 'none'; }
   });
   document.querySelectorAll('[data-tiktok-link]').forEach(el => {
-    if (s.tiktok_url) { el.href = s.tiktok_url; el.style.display = ''; }
+    if (s.tiktok_url) {
+      el.href = s.tiktok_url; el.style.display = '';
+      const h = handleFrom(s.tiktok_url);
+      if (h && el.children.length === 0 && el.textContent.trim().startsWith('@')) el.textContent = '@' + h;
+    }
     else { el.style.display = 'none'; }
   });
   document.querySelectorAll('[data-email-link]').forEach(el => {

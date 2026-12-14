@@ -111,3 +111,9 @@ function cartWhatsAppLink() {
     : `Hi! I have a question about your perfumes.`;
   return buildWaLink(msg);
 }
+
+// Keep the cart's WhatsApp link on the saved number once site settings arrive.
+document.addEventListener('settings:updated', () => {
+  const waLink = document.getElementById('cartWhatsappLink');
+  if (waLink) waLink.href = cartWhatsAppLink();
+});

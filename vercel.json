@@ -10,12 +10,24 @@
       ],
       "destination": "https://www.abs-fragrances.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/product.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "id",
+          "value": "(?<pid>.+)"
+        }
+      ],
+      "destination": "/perfume/:pid",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
       "source": "/perfume/:id",
-      "destination": "/product.html"
+      "destination": "/api/perfume?id=:id"
     }
   ],
   "headers": [
@@ -46,5 +58,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/perfume.js": {
+      "includeFiles": "{product.html,data/catalog.json}"
+    }
+  }
 }
