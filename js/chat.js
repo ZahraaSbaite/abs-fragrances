@@ -131,7 +131,7 @@
   }
   const price = c => (typeof formatPrice === 'function' ? formatPrice(c) : '$' + (c / 100).toFixed(2));
   const link = id => (typeof productUrl === 'function' ? productUrl(id) : 'product.html?id=' + encodeURIComponent(id));
-  const waLink = () => (typeof buildWaLink === 'function' ? buildWaLink('Hi! I have a question') : 'https://wa.me/96178901234');
+  const waLink = () => (typeof buildWaLink === 'function' ? buildWaLink('Hi! I have a question') : 'https://wa.me/96181636235');
   const trackUrl = () => 'track-order.html';
 
   // ── DOM ──

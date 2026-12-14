@@ -9,9 +9,9 @@
 // fetch below resolves (or as a fallback if the API is unreachable), so a
 // slow/failed deploy doesn't make already-real links vanish from the site.
 window.SITE_SETTINGS = {
-  whatsapp_number: '96178901234',
+  whatsapp_number: '96181636235',
   facebook_url: '',
-  instagram_url: 'https://www.instagram.com/absfragrances',
+  instagram_url: 'https://www.instagram.com/abs.fragrances1',
   tiktok_url: 'https://www.tiktok.com/@abs.fragrances',
   email: '',
   wish_money_number: '',
