@@ -23,6 +23,17 @@ function findPerfume(id) {
   return (catalog.products || []).find(p => String(p.id) === id) || null;
 }
 
+// The same perfume can be listed twice (same name and brand, two ids). Both pages then look
+// identical to Google, so both point their canonical link at the oldest listing.
+const sameKey = p => `${String(p.name || '').trim().toLowerCase()}|${String(p.brand_id || '').toLowerCase()}`;
+function canonicalId(p) {
+  const key = sameKey(p);
+  const twins = (catalog.products || []).filter(x => sameKey(x) === key);
+  twins.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))
+    || String(a.id).localeCompare(String(b.id)));
+  return twins.length ? twins[0].id : p.id;
+}
+
 const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -33,7 +44,7 @@ function absoluteImage(p) {
 }
 
 function render(p) {
-  const url = `${SITE}/perfume/${encodeURIComponent(p.id)}`;
+  const url = `${SITE}/perfume/${encodeURIComponent(canonicalId(p))}`;
   const brand = p.brand_name || '';
   const title = `${p.name}${brand ? ' by ' + brand : ''} — Abs Fragrances`;
   const notes = Array.isArray(p.notes) ? p.notes.slice(0, 4) : [];

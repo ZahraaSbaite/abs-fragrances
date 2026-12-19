@@ -29,11 +29,19 @@ const byId = (a, b) => String(a.id).localeCompare(String(b.id));
 await mkdir('data', { recursive: true });
 await writeFile('data/catalog.json', JSON.stringify({ brands: [...brands].sort(byId), products: [...products].sort(byId) }) + '\n');
 
+// A perfume listed twice (same name and brand) goes in the sitemap once, as its oldest
+// listing; the newer page points its canonical link there (api/perfume.js, product-page.js).
+const sameKey = p => `${String(p.name || '').trim().toLowerCase()}|${String(p.brand_id || '').toLowerCase()}`;
+const oldestFirst = (a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || byId(a, b);
+const firstOfEach = new Map();
+for (const p of [...products].sort(oldestFirst)) if (!firstOfEach.has(sameKey(p))) firstOfEach.set(sameKey(p), p);
+const sitemapProducts = [...firstOfEach.values()];
+
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pages = [
   ['/', 'weekly', '1.0'], ['/all-perfumes.html', 'weekly', '0.9'], ['/categories.html', 'weekly', '0.8'],
   ['/about.html', 'monthly', '0.6'], ['/contact.html', 'monthly', '0.6'], ['/track-order.html', 'yearly', '0.3'], ['/discover.html', 'monthly', '0.7'],
-  ...[...products].sort(byId).map(p => [`/perfume/${encodeURIComponent(p.id)}`, 'weekly', '0.7']),
+  ...[...sitemapProducts].sort(byId).map(p => [`/perfume/${encodeURIComponent(p.id)}`, 'weekly', '0.7']),
 ];
 await writeFile('sitemap.xml',
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

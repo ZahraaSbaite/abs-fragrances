@@ -30,8 +30,18 @@
     try { return new URL(p.image, SITE + '/').href; } catch { return `${SITE}/images/logo.png`; }
   }
 
+  // A perfume listed twice (same name and brand) points at its oldest listing, the same
+  // rule api/perfume.js uses, so Google treats the two pages as one.
+  function canonicalId(p) {
+    const key = x => `${String(x.name || '').trim().toLowerCase()}|${String(x.brand || '').toLowerCase()}`;
+    const twins = Object.values(PRODUCTS).filter(x => key(x) === key(p));
+    twins.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      || String(a.id).localeCompare(String(b.id)));
+    return twins.length ? twins[0].id : p.id;
+  }
+
   function updateHead(p, brandName) {
-    const url = `${SITE}/perfume/${encodeURIComponent(p.id)}`;
+    const url = `${SITE}/perfume/${encodeURIComponent(canonicalId(p))}`;
     const title = `${p.name}${brandName ? ' by ' + brandName : ''} — Abs Fragrances`;
     const desc = (p.shortDesc || p.fullDesc || `${p.name} — ${p.gender} fragrance`).slice(0, 155)
       + (p.notes && p.notes.length ? ` Notes: ${p.notes.slice(0, 4).join(', ')}.` : '');
